@@ -1,0 +1,108 @@
+---
+/**
+ * Chamfered button (ChamferButton.astro, src/styles/chamfer-button.css): every variant on
+ * the surfaces it is meant for, at rest, hovered (forced with .is-hover) and disabled.
+ * Hidden: noindex, not in the nav.
+ *
+ * The page has no Base layout, so it loads what the buttons need itself: tokens.css for
+ * the colours chamfer-button.css reads, and the text font the labels are set in.
+ */
+import { Font } from "astro:assets";
+import ChamferButton from "../../components/ChamferButton.astro";
+import "../../styles/tokens.css";
+import "../../styles/chamfer-button.css";
+
+const surfaces = [
+  { cls: "cbtn-surface-dark", name: "Dark surface", note: "Primary with an outline beside it." },
+  { cls: "cbtn-surface-light", name: "Light surface", note: "Primary or dark, with an ink outline beside it." },
+  { cls: "cbtn-surface-yellow", name: "Yellow surface", note: "Dark with an ink outline beside it. No primary on yellow." },
+] as const;
+
+const variantsFor = {
+  "cbtn-surface-dark": ["primary", "outline"],
+  "cbtn-surface-light": ["primary", "dark", "outline"],
+  "cbtn-surface-yellow": ["dark", "outline"],
+} as const;
+
+const labels = { primary: "See birds near me", dark: "See birds near me", outline: "Browse species" } as const;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Buttons · Parava</title>
+    <Font cssVariable="--font-text" />
+    <style>
+      body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #f3f3f1; }
+      header { max-width: 60rem; margin: 0 auto; padding: 2rem 1rem 1rem; }
+      h1 { font-size: 1.75rem; margin: 0 0 0.5rem; }
+      header p { margin: 0; color: #555552; }
+      section { padding: 2.5rem 1rem; }
+      section > div { max-width: 60rem; margin: 0 auto; }
+      h2 { font-size: 1.125rem; margin: 0 0 0.25rem; }
+      .note { margin: 0 0 1.5rem; opacity: 0.75; }
+      .cbtn-surface-dark { background: var(--cbtn-surface); color: #fff; }
+      .cbtn-surface-light { background: var(--cbtn-surface); color: var(--cbtn-ink); }
+      .cbtn-surface-yellow { background: var(--cbtn-surface); color: var(--cbtn-ink); }
+      .row { display: grid; grid-template-columns: 7rem 1fr; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+      .row > span { font-size: 0.875rem; opacity: 0.75; }
+      @media (max-width: 40rem) { .row { grid-template-columns: 1fr; gap: 0.5rem; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Chamfered buttons</h1>
+      <p>
+        Hover or tab to the live row to try the transitions. The hover row forces the hover look
+        so it can be compared. On phones the buttons in a group go full width and stack.
+      </p>
+    </header>
+
+    {
+      surfaces.map((s) => (
+        <section class={s.cls}>
+          <div>
+            <h2>{s.name}</h2>
+            <p class="note">{s.note}</p>
+
+            <div class="row">
+              <span>Live</span>
+              <div class="cbtn-group">
+                {variantsFor[s.cls].map((v) => (
+                  <ChamferButton variant={v} href="#">
+                    {labels[v]}
+                  </ChamferButton>
+                ))}
+              </div>
+            </div>
+
+            <div class="row">
+              <span>Hover</span>
+              <div class="cbtn-group">
+                {variantsFor[s.cls].map((v) => (
+                  <ChamferButton variant={v} class="is-hover" tabindex="-1" aria-hidden="true">
+                    {labels[v]}
+                  </ChamferButton>
+                ))}
+              </div>
+            </div>
+
+            <div class="row">
+              <span>Disabled</span>
+              <div class="cbtn-group">
+                {variantsFor[s.cls].map((v) => (
+                  <ChamferButton variant={v} disabled>
+                    {labels[v]}
+                  </ChamferButton>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      ))
+    }
+  </body>
+</html>

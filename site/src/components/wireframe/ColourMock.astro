@@ -1,0 +1,140 @@
+---
+/**
+ * One palette applied to the top of the species page, for the colour test (/wireframe/colour/).
+ * Test-only: delete with the wireframe pages.
+ */
+interface Palette {
+  n: string[];
+  nd: string[];
+  a: string[];
+  ad: string[];
+  sem: Record<"notable" | "winter" | "summer" | "passage", string>;
+  semd: Record<"notable" | "winter" | "summer" | "passage", string>;
+  now: string;
+  nowd: string;
+  seasons: Record<"winter" | "pre" | "monsoon" | "post", string>;
+  seasonsd: Record<"winter" | "pre" | "monsoon" | "post", string>;
+}
+interface Props {
+  p: Palette;
+  dark?: boolean;
+  filter?: string;
+  photo: string;
+  label: string;
+}
+const { p, dark = false, filter = "none", photo, label } = Astro.props;
+const n = dark ? p.nd : p.n;
+const a = dark ? p.ad : p.a;
+const sem = dark ? p.semd : p.sem;
+const seasons = dark ? p.seasonsd : p.seasons;
+const now = dark ? p.nowd : p.now;
+const vars = [
+  `--bg:${n[0]}`, `--surface:${dark ? n[1] : "#ffffff"}`, `--subtle:${n[2]}`, `--ui:${n[3]}`,
+  `--border:${n[5]}`, `--border-strong:${n[7]}`, `--muted:${n[10]}`, `--ink:${n[11]}`,
+  `--accent:${a[8]}`, `--accent-hover:${a[9]}`, `--accent-text:${a[10]}`, `--accent-tint:${a[2]}`, `--accent-tint2:${a[4]}`,
+  `--on-accent:${dark ? n[0] : "#ffffff"}`, `--now:${now}`,
+  `--notable:${sem.notable}`, `--winter:${sem.winter}`, `--summer:${sem.summer}`, `--passage:${sem.passage}`,
+  `--s-winter:${seasons.winter}`, `--s-pre:${seasons.pre}`, `--s-monsoon:${seasons.monsoon}`, `--s-post:${seasons.post}`,
+  `filter:${filter}`,
+].join(";");
+// Illustrative winter-visitor season shape (48 weeks).
+const months = [0.7, 0.6, 0.3, 0.05, 0, 0, 0, 0, 0, 0.15, 0.5, 0.7];
+const weeks = Array.from({ length: 48 }, (_, w) => {
+  const t = (w + 0.5) / 4 - 0.5;
+  const i = Math.floor(t);
+  const f = t - i;
+  const x = months[(i + 12) % 12] ?? 0;
+  const y = months[(i + 13) % 12] ?? 0;
+  return Math.max(0, x + (y - x) * f);
+});
+const bands = [
+  { k: "winter", from: 0, to: 8 },
+  { k: "pre", from: 8, to: 20 },
+  { k: "monsoon", from: 20, to: 36 },
+  { k: "post", from: 36, to: 44 },
+  { k: "winter", from: 44, to: 48 },
+];
+const density = [a[3], a[5], a[7], a[8], a[11]];
+---
+
+<div class="mock" style={vars}>
+  <div class="mock__label">{label}</div>
+  <div class="mock__bar">
+    <span class="mock__brand">Parava</span>
+    <span class="mock__nav"><b>Species</b> Migration Search</span>
+  </div>
+  <div class="mock__body">
+    <img class="mock__photo" src={photo} alt="" />
+    <p class="mock__credit">Photo: Dr. Raju Kasambe · CC BY-SA 4.0</p>
+    <h3 class="mock__h1">Bar-headed Goose</h3>
+    <p class="mock__local">बिर्वा</p>
+    <p class="mock__sci"><em>Anser indicus</em> (Latham, 1790)</p>
+    <div class="mock__badges">
+      <span class="badge"><span class="g" style="color:var(--winter)">▼</span>Winter visitor in Rajasthan</span>
+      <span class="badge badge--notable"><span class="g">✱</span>Notable</span>
+    </div>
+    <div class="answer">
+      <span class="now">Now</span> <strong>Likely</strong> in Rajasthan this week
+      <p>Reported 41 times at 18 places · last 22 Nov · <a href="#">Source</a></p>
+    </div>
+    <svg class="strip" viewBox="0 0 480 64" aria-hidden="true">
+      {bands.map((b) => <rect x={b.from * 10} y="0" width={(b.to - b.from) * 10} height="52" fill={`var(--s-${b.k})`} />)}
+      {weeks.map((v, w) => v > 0 && <rect x={w * 10 + 1} y={52 - v * 48} width="8" height={v * 48} rx="1" fill="var(--ink)" opacity={v < 0.08 ? 0.35 : 1} />)}
+      <line x1="435" x2="435" y1="0" y2="54" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 2" />
+      <rect x="418" y="54" width="34" height="10" rx="5" fill="var(--now)" />
+      <text x="435" y="62" font-size="8" text-anchor="middle" fill="#1a1a1a" font-weight="700">Now</text>
+    </svg>
+    <div class="status-row">
+      <span><b style="color:var(--ink)">●</b> Resident</span>
+      <span><b style="color:var(--winter)">▼</b> Winter</span>
+      <span><b style="color:var(--summer)">▲</b> Summer</span>
+      <span><b style="color:var(--passage)">◆</b> Passage</span>
+      <span><b style="color:var(--notable)">✱</b> Vagrant</span>
+    </div>
+    <div class="legend">
+      <span>Fewer reports</span>
+      {density.map((c) => <i style={`background:${c}`} />)}
+      <span>More</span>
+    </div>
+    <div class="actions">
+      <a class="btn btn--primary" href="#">Where to see it</a>
+      <a class="btn" href="#">☆ Watch</a>
+    </div>
+    <div class="chips"><span class="chip chip--on">Winter</span><span class="chip">Endemic</span><span class="chip">Waterbirds</span></div>
+  </div>
+</div>
+
+<style>
+  .mock { width: 340px; background: var(--bg); color: var(--ink); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif; font-size: 15px; line-height: 1.5; }
+  .mock__label { padding: 0.35rem 0.75rem; font: 600 11px/1.4 system-ui, sans-serif; color: var(--muted); background: var(--subtle); border-bottom: 1px solid var(--border); }
+  .mock__bar { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.9rem; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .mock__brand { font-family: "Anek Latin", sans-serif; font-variation-settings: "wdth" 87.5; font-weight: 700; font-size: 1.15rem; color: var(--accent-text); }
+  .mock__nav { font-size: 0.8rem; color: var(--muted); display: flex; gap: 0.6rem; }
+  .mock__nav b { color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
+  .mock__body { padding: 0.9rem; }
+  .mock__photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--border); }
+  .mock__credit { margin: 0.3rem 0 0.7rem; font-size: 11px; color: var(--muted); }
+  .mock__h1 { margin: 0; font-family: "Anek Latin", sans-serif; font-variation-settings: "wdth" 87.5; font-weight: 650; font-size: 30px; line-height: 1.1; }
+  .mock__local { margin: 0.15rem 0 0; font-size: 1.1rem; }
+  .mock__sci { margin: 0.1rem 0 0; color: var(--muted); }
+  .mock__badges { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.7rem 0; }
+  .badge { display: inline-flex; gap: 0.35rem; align-items: center; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--ui); font-size: 12.5px; font-weight: 600; }
+  .badge--notable { background: transparent; border: 1px solid var(--notable); color: var(--notable); }
+  .g { font-size: 10px; }
+  .answer { padding: 0.75rem; border-radius: 8px; background: var(--accent-tint); border: 1px solid var(--accent-tint2); }
+  .answer p { margin: 0.25rem 0 0; font-size: 13px; color: var(--muted); }
+  .answer a { color: var(--accent-text); }
+  .now { display: inline-block; padding: 0 0.45rem; border-radius: 999px; background: var(--now); color: #1a1a1a; font-size: 11px; font-weight: 700; }
+  .strip { display: block; width: 100%; height: auto; margin: 0.8rem 0 0.4rem; }
+  .status-row { display: flex; flex-wrap: wrap; gap: 0.25rem 0.7rem; font-size: 12px; color: var(--muted); }
+  .legend { display: flex; align-items: center; gap: 2px; margin: 0.6rem 0; font-size: 11px; color: var(--muted); }
+  .legend i { width: 26px; height: 10px; }
+  .legend span:first-child { margin-right: 0.35rem; }
+  .legend span:last-child { margin-left: 0.35rem; }
+  .actions { display: flex; gap: 0.5rem; margin-top: 0.4rem; }
+  .btn { display: inline-flex; align-items: center; min-height: 42px; padding: 0 0.9rem; border-radius: 8px; border: 1px solid var(--border-strong); color: var(--ink); background: var(--surface); text-decoration: none; font-weight: 600; font-size: 14px; }
+  .btn--primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .chips { display: flex; gap: 0.35rem; margin-top: 0.7rem; }
+  .chip { padding: 0.2rem 0.65rem; border-radius: 999px; border: 1px solid var(--border-strong); font-size: 12px; }
+  .chip--on { background: var(--accent-tint2); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+</style>

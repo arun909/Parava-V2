@@ -1,0 +1,597 @@
+---
+/**
+ * Greyscale wireframe of the species page (step 2 of the design process: structure before
+ * colour and type). Hidden: not in the nav, noindex. Real data where the database has it;
+ * everything else is marked SAMPLE. See docs/Parava — Design Language.md.
+ */
+import { LOOKUP_SCHEME as S, type SpeciesDetail, type Trend } from "@parava/shared";
+import { label, speciesDetail } from "../../../lib/data";
+import {
+  arrivalDeparture,
+  isThin,
+  likelihood,
+  recentFor,
+  SAMPLES,
+  shortDate,
+  STATUS,
+  stateNames,
+  WIREFRAME_SLUGS,
+  type WireframeSample,
+  weekLabel,
+  weekOf,
+  weeksFrom,
+  weekShort,
+} from "../../../lib/wireframe";
+
+export function getStaticPaths() {
+  return WIREFRAME_SLUGS.map((slug) => ({ params: { slug } }));
+}
+
+const { slug } = Astro.params as { slug: string };
+const sp: SpeciesDetail = speciesDetail(slug);
+const sample = SAMPLES[slug] as WireframeSample;
+const names = stateNames();
+
+// When: illustrative seasonality read against the current week.
+const weeks = weeksFrom(sample.months);
+const now = weekOf(new Date());
+const nowV = weeks[now] ?? 0;
+const ad = arrivalDeparture(weeks);
+const peak = weeks.indexOf(Math.max(...weeks));
+const status = STATUS[sample.placeStatus];
+
+// Where: real eBird reports from the last 30 days.
+const recent = recentFor(slug);
+const here = recent.states.find((s) => s.state === sample.place.code);
+const elsewhere = recent.states.filter((s) => s.state !== sample.place.code).slice(0, 4);
+const totalReports = recent.states.reduce((n, s) => n + s.nReports, 0);
+
+const india = sp.assessments.find((a) => a.scope === "IN");
+const trendText = (t: Trend | undefined) => (t ? (label(S.trend, t.status) ?? "—") : "—");
+const photoBase = (import.meta.env.PUBLIC_DATA_URL || "/data").replace(/\/$/, "");
+
+// Season Strip geometry: 48 columns of 10 units.
+const COL = 10;
+const TOP = 18; // season label row
+const H = 52; // bar area
+const seasons = [
+  { name: "Winter", from: 0, to: 8 },
+  { name: "Pre-monsoon", from: 8, to: 20 },
+  { name: "Monsoon", from: 20, to: 36 },
+  { name: "Post-monsoon", from: 36, to: 44 },
+  { name: "", from: 44, to: 48 }, // December, the start of the next winter band
+];
+const monthInitials = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+
+const summary =
+  `${status.label} in ${sample.place.name}. ` +
+  (ad
+    ? `Usually arrives around the ${weekLabel(ad.arrive)} and leaves by the ${weekLabel(ad.leave)}. `
+    : "Present all year. ") +
+  `Most often reported in the ${weekLabel(peak)}.`;
+
+const notes: Record<number, string> = {
+  1: "Name stack: common name, then the local name for the user's place or language, then the scientific name. Every script gets its own line, so sizes never have to match inside a line.",
+  2: "Status is per place, not per species. SoIB has 26 India-wide statuses (this bird: “" +
+    (label(S.migratoryStatus, sp.migratoryStatus) ?? "—") +
+    "”), so the badge shows the place status and the India-wide one sits under it in small text.",
+  3: "Answer first: the question a weekend birder brings to this page is “can I see it near me now?”. One line, one word in bold, then the evidence.",
+  4: "The plate: the real photo, in greyscale for the wireframe. The credit line is the inscription and is always visible, never hidden in a tooltip.",
+  5: "Season Strip (standard size): 48 columns, four per month like eBird. Hatched bars are weeks with thin data. The Now line is always present. A text summary sits under it for screen readers and people in a hurry.",
+  6: "Where: real eBird reports from the last 30 days. Your place first, then elsewhere. Each row is a tap target to the place page.",
+  7: "Listen and Identify come after When and Where, because planning is the main job; ID help is a secondary job (Merlin does it better).",
+  8: "Conservation is shown plainly with its source. Long tables (state-by-state SoIB) move behind “More”.",
+  9: "Everything else is folded away. This keeps the page short on a phone without deleting anything the current page shows.",
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{sp.enName} · Wireframe · Parava</title>
+  </head>
+  <body>
+    <input type="checkbox" id="show-notes" class="vh" checked />
+    <div class="wf-banner">
+      <span><strong>Wireframe</strong> · greyscale · structure only</span>
+      <label for="show-notes" class="wf-toggle">Notes</label>
+      <a href="/wireframe/">All wireframes</a>
+    </div>
+
+    <header class="topbar">
+      <a href="/wireframe/" class="topbar__back" aria-label="Back to species">‹ Species</a>
+      <button class="place-chip" type="button" aria-label={`Your place: ${sample.place.name}. Change place`}>
+        <span aria-hidden="true">⌖</span>
+        {sample.place.name}
+        <span aria-hidden="true">▾</span>
+      </button>
+    </header>
+
+    <main class="page">
+      <div class="col-main">
+        <!-- 1. Name stack + 2. status -->
+        <section class="block" data-n="1">
+          <h1 class="name-en">{sp.enName}</h1>
+          {
+            sample.localNames[0] ? (
+              <p class="name-local" lang={sample.localNames[0].lang}>
+                {sample.localNames[0].name}
+                <span class="sample-tag">sample</span>
+              </p>
+            ) : (
+              <p class="name-local name-local--missing">No local name yet · Suggest one</p>
+            )
+          }
+          <p class="name-sci"><em>{sp.sciName}</em> · {sp.familyEn ?? sp.familySci}</p>
+
+          <div class="badges" data-n="2">
+            <span class="badge badge--status">
+              <span class="glyph" aria-hidden="true">{status.glyph}</span>
+              {status.label} in {sample.place.name}
+              <span class="sample-tag">sample</span>
+            </span>
+            {sp.endemicIndia && <span class="badge">Endemic to India</span>}
+            {sp.iucn && sp.iucn !== "LC" && <span class="badge">{label(S.iucn, sp.iucn)}</span>}
+          </div>
+          <p class="small muted">India-wide: {label(S.migratoryStatus, sp.migratoryStatus)}</p>
+        </section>
+
+        <!-- 3. The answer -->
+        <section class="block answer" data-n="3" aria-labelledby="answer-h">
+          <h2 id="answer-h" class="vh">This week in {sample.place.name}</h2>
+          <p class="answer__line">
+            <span class="now-tag">Now</span>
+            <strong>{likelihood(nowV)}</strong> in {sample.place.name} this week
+          </p>
+          <p class="answer__evidence">
+            {
+              here
+                ? `Reported ${here.nReports} ${here.nReports === 1 ? "time" : "times"} at ${here.nPlaces} ${here.nPlaces === 1 ? "place" : "places"} in the last 30 days · last ${shortDate(here.lastAt)}`
+                : `No reports in ${sample.place.name} in the last 30 days`
+            }
+          </p>
+          <p class="answer__evidence">
+            {ad ? `Usually here ~${weekShort(ad.arrive)} to ~${weekShort(ad.leave)}` : "Here all year"}
+            <span class="sample-tag">sample</span>
+          </p>
+          <div class="answer__actions">
+            <a class="btn btn--primary" href="#where">Where to see it</a>
+            <button class="btn" type="button">☆ Watch</button>
+          </div>
+        </section>
+
+        <!-- 4. Plate (on phones it sits here; on desktop it moves to the side column) -->
+        <section class="block plate-slot plate-slot--mobile" data-n="4">
+          {
+            sp.photo ? (
+              <figure class="plate">
+                <img
+                  src={`${photoBase}/${sp.photo.sm.src}`}
+                  width={sp.photo.sm.width}
+                  height={sp.photo.sm.height}
+                  alt={`${sp.enName}`}
+                />
+                <figcaption>
+                  Photo: {sp.photo.credit} · {sp.photo.licence} · {sp.photo.source === "inat" ? "iNaturalist" : "Wikimedia Commons"}
+                </figcaption>
+              </figure>
+            ) : (
+              <div class="plate plate--blank">
+                <span>{sample.localNames[0]?.name ?? sp.enName}</span>
+              </div>
+            )
+          }
+        </section>
+
+        <!-- 5. When -->
+        <section class="block" data-n="5" aria-labelledby="when-h">
+          <div class="block__head">
+            <h2 id="when-h">When</h2>
+            <button class="select" type="button">{sample.place.name} ▾</button>
+          </div>
+          <figure class="strip" aria-describedby="strip-summary">
+            <svg viewBox={`0 0 ${48 * COL} ${TOP + H + 16}`} role="img" aria-label="Season Strip">
+              <defs>
+                <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width="2" height="4" fill="#1a1a1a" opacity="0.55"></rect>
+                </pattern>
+              </defs>
+              {
+                seasons.map((s, i) => (
+                  <g>
+                    <rect
+                      x={s.from * COL}
+                      y={TOP}
+                      width={(s.to - s.from) * COL}
+                      height={H}
+                      class={i % 2 === 0 ? "band band--a" : "band band--b"}
+                    />
+                    {s.name && (
+                      <text x={s.from * COL + 3} y={13} class="band-label">
+                        {s.name}
+                      </text>
+                    )}
+                  </g>
+                ))
+              }
+              {
+                weeks.map((v, w) =>
+                  v > 0 ? (
+                    <rect
+                      x={w * COL + 1}
+                      y={TOP + H - v * (H - 4)}
+                      width={COL - 2}
+                      height={v * (H - 4)}
+                      fill={isThin(v) ? "url(#hatch)" : "#1a1a1a"}
+                      rx="1"
+                    />
+                  ) : null,
+                )
+              }
+              {
+                ad && (
+                  <g class="marker">
+                    <path d={`M${ad.arrive * COL + 5} ${TOP + H + 1} l4 6 h-8 z`} />
+                    <path d={`M${ad.leave * COL + 5} ${TOP + H + 1} l4 6 h-8 z`} />
+                  </g>
+                )
+              }
+              <line x1={now * COL + 5} x2={now * COL + 5} y1={TOP - 2} y2={TOP + H + 2} class="now-line" />
+              {
+                monthInitials.map((m, i) => (
+                  <text x={i * 4 * COL + 2 * COL} y={TOP + H + 15} class="axis" text-anchor="middle">
+                    {m}
+                  </text>
+                ))
+              }
+            </svg>
+            <figcaption id="strip-summary" class="strip__summary">
+              {summary}
+            </figcaption>
+          </figure>
+          <p class="meta-row">
+            <span class="conf" title="Confidence">
+              <span aria-hidden="true">▮▮▯</span> Fair
+            </span>
+            <span class="muted">Share of checklists per week · effort-corrected · eBird</span>
+            <span class="sample-tag">illustrative shape</span>
+          </p>
+        </section>
+
+        <!-- 6. Where -->
+        <section class="block" id="where" data-n="6" aria-labelledby="where-h">
+          <div class="block__head">
+            <h2 id="where-h">Where it's been seen</h2>
+            <span class="small muted">last 30 days · {totalReports} reports</span>
+          </div>
+          <ul class="rows">
+            {
+              here ? (
+                <li class="row row--here">
+                  <div>
+                    <p class="row__title">{names[here.state] ?? here.state} · your place</p>
+                    <p class="row__sub">{here.places.join(" · ") || "Private locations only"}</p>
+                  </div>
+                  <p class="row__end">
+                    {here.nPlaces} places<br />
+                    <span class="muted">last {shortDate(here.lastAt)}</span>
+                  </p>
+                </li>
+              ) : (
+                <li class="row row--here row--empty">
+                  <p class="row__title">Not reported in {sample.place.name} in the last 30 days</p>
+                  <p class="row__sub">Expected again ~{ad ? weekShort(ad.arrive) : "—"}</p>
+                </li>
+              )
+            }
+            {
+              elsewhere.map((s) => (
+                <li class="row">
+                  <div>
+                    <p class="row__title">{names[s.state] ?? s.state}</p>
+                    <p class="row__sub">{s.places.join(" · ") || "Private locations only"}</p>
+                  </div>
+                  <p class="row__end">
+                    {s.nPlaces} {s.nPlaces === 1 ? "place" : "places"}
+                    <br />
+                    <span class="muted">last {shortDate(s.lastAt)}</span>
+                  </p>
+                </li>
+              ))
+            }
+            {recent.states.length === 0 && <li class="row row--empty">No eBird reports anywhere in India in the last 30 days.</li>}
+          </ul>
+          <a class="btn" href="/migration/">Open on the map</a>
+        </section>
+
+        <!-- 7. Listen + Identify -->
+        <section class="block" data-n="7" aria-labelledby="listen-h">
+          <h2 id="listen-h">Listen</h2>
+          <div class="player">
+            <button class="player__play" type="button" aria-label="Play call">▶</button>
+            <div class="player__wave" aria-hidden="true"></div>
+            <span class="small">0:12</span>
+          </div>
+          <p class="small muted">Song · recordist · licence · xeno-canto <span class="sample-tag">sample</span></p>
+          <p class="note-inline">Please don't play calls to attract birds, especially in the breeding season.</p>
+
+          <h2 class="mt">Identify</h2>
+          <dl class="facts">
+            <div><dt>Weight</dt><dd>{sp.morphology.massG ? `${sp.morphology.massG} g` : "—"}</dd></div>
+            <div><dt>Wing</dt><dd>{sp.morphology.wingMm ? `${sp.morphology.wingMm} mm` : "—"}</dd></div>
+            <div><dt>Habitat</dt><dd>{label(S.habitat, sp.ecology.habitat) ?? "—"}</dd></div>
+            <div><dt>Lives</dt><dd>{label(S.lifestyle, sp.ecology.lifestyle) ?? "—"}</dd></div>
+          </dl>
+          <p class="small muted">Length not in the data yet; a size comparison ("smaller than a myna") would go here.</p>
+          <h3>Similar species <span class="sample-tag">sample</span></h3>
+          <ul class="similar">
+            <li><span class="thumb"></span>Similar species A</li>
+            <li><span class="thumb"></span>Similar species B</li>
+          </ul>
+        </section>
+
+        <!-- 8. Conservation -->
+        <section class="block" data-n="8" aria-labelledby="cons-h">
+          <h2 id="cons-h">Conservation</h2>
+          <dl class="facts">
+            <div><dt>IUCN</dt><dd>{label(S.iucn, sp.iucn) ?? "—"}</dd></div>
+            <div><dt>India priority</dt><dd>{label(S.priority, sp.priority) ?? "—"}</dd></div>
+            <div><dt>Long-term trend</dt><dd>{trendText(india?.longTerm)}</dd></div>
+            <div><dt>Current trend</dt><dd>{trendText(india?.current)}</dd></div>
+            <div><dt>Wildlife Protection Act</dt><dd>{label(S.wpaSchedule, sp.legal.wpaSchedule) ?? "—"}</dd></div>
+          </dl>
+          <p class="small muted">Source: State of India's Birds 2023 · IUCN</p>
+        </section>
+
+        <!-- 9. More -->
+        <section class="block" data-n="9">
+          <details class="more">
+            <summary>More about this bird</summary>
+            <p class="small">Ecology, all names and IDs, state-by-state trends, and the other facts the current page shows go here, unchanged.</p>
+          </details>
+          <details class="more">
+            <summary>Local names ({sample.localNames.length})</summary>
+            <ul class="names">
+              {
+                sample.localNames.map((n) => (
+                  <li>
+                    <span class="names__lang">{n.language}</span>
+                    <span lang={n.lang} class="names__name">{n.name}</span>
+                  </li>
+                ))
+              }
+            </ul>
+            <p class="small muted">Sample names, not verified. Real names come from the pipeline.</p>
+          </details>
+        </section>
+
+        <footer class="sources">
+          <p>
+            <a href="#">eBird</a> · <a href="#">Merlin</a> · <a href="#">Suggest a correction</a>
+          </p>
+          <p class="small muted">
+            Data: {sp.releases.join(", ")}
+            {recent.fetchedAt && ` · recent sightings ${shortDate(recent.fetchedAt.replace("T", " "))}`}
+          </p>
+        </footer>
+      </div>
+
+      <!-- Desktop side column: plate stays in view -->
+      <aside class="col-side" aria-hidden="true">
+        {
+          sp.photo && (
+            <figure class="plate">
+              <img
+                src={`${photoBase}/${sp.photo.lg.src}`}
+                width={sp.photo.lg.width}
+                height={sp.photo.lg.height}
+                alt=""
+              />
+              <figcaption>
+                Photo: {sp.photo.credit} · {sp.photo.licence}
+              </figcaption>
+            </figure>
+          )
+        }
+      </aside>
+    </main>
+
+    <nav class="tabbar" aria-label="Primary">
+      <a href="/">⌂<span>Home</span></a>
+      <a href="/wireframe/" aria-current="page">◉<span>Species</span></a>
+      <a href="/migration/">◐<span>Migration</span></a>
+      <a href="#">⌕<span>Search</span></a>
+    </nav>
+
+    <ol class="notes" aria-label="Wireframe notes">
+      {Object.entries(notes).map(([n, text]) => <li value={n}>{text}</li>)}
+    </ol>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --g0: #ffffff;
+    --g1: #f3f3f1;
+    --g2: #e4e4e1;
+    --g3: #c9c9c5;
+    --g5: #8a8a85;
+    --g7: #555552;
+    --ink: #1a1a1a;
+    --r: 6px;
+    color-scheme: light;
+    font-family: system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--ink);
+    background: var(--g1);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; padding-bottom: 5rem; background: var(--g1); }
+  :lang(hi), :lang(ta), :lang(ml), :lang(bn) { line-height: 1.75; }
+  h1, h2, h3, p { margin: 0; }
+  a { color: var(--ink); }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .muted { color: var(--g7); }
+  .small { font-size: 0.82rem; }
+  .mt { margin-top: 1.5rem; }
+
+  .wf-banner {
+    display: flex; gap: 1rem; align-items: center; justify-content: space-between;
+    padding: 0.4rem 1rem; font-size: 0.8rem; background: var(--ink); color: var(--g0);
+  }
+  .wf-banner a { color: var(--g0); }
+  .wf-toggle { cursor: pointer; text-decoration: underline; }
+  .sample-tag {
+    display: inline-block; margin-left: 0.4rem; padding: 0 0.35rem; vertical-align: middle;
+    font-size: 0.65rem; font-weight: 600; letter-spacing: 0.02em; line-height: 1.5;
+    border: 1px dashed var(--g5); border-radius: 3px; color: var(--g7);
+  }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 2; display: flex; align-items: center;
+    justify-content: space-between; gap: 1rem; padding: 0.5rem 1rem;
+    background: var(--g0); border-bottom: 1px solid var(--g2);
+  }
+  .topbar__back { text-decoration: none; min-height: 44px; display: flex; align-items: center; }
+  .place-chip, .select {
+    min-height: 44px; padding: 0 0.9rem; border: 1px solid var(--g3); border-radius: 999px;
+    background: var(--g0); font: inherit; font-size: 0.9rem; color: var(--ink);
+  }
+  .select { border-radius: var(--r); min-height: 40px; }
+
+  .page { max-width: 72rem; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
+  .col-side { display: none; }
+  .block {
+    position: relative; padding: 1.25rem; background: var(--g0);
+    border: 1px solid var(--g2); border-radius: var(--r);
+  }
+  .block + .block { margin-top: 0.75rem; }
+  .block__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; }
+  h2 { font-size: 1.3rem; line-height: 1.25; font-weight: 650; }
+  h3 { font-size: 1rem; margin: 1rem 0 0.5rem; }
+
+  .name-en { font-size: clamp(1.9rem, 1.4rem + 2.5vw, 2.75rem); line-height: 1.08; font-weight: 700; letter-spacing: -0.01em; }
+  .name-local { font-size: 1.35rem; margin-top: 0.2rem; }
+  .name-local--missing { font-size: 0.95rem; color: var(--g7); }
+  .name-sci { margin-top: 0.25rem; color: var(--g7); }
+  .badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0.35rem; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 0.4rem; min-height: 32px; padding: 0 0.7rem;
+    border: 1px solid var(--g3); border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+  }
+  .badge--status { background: var(--g2); border-color: var(--g2); }
+  .glyph { font-size: 0.75rem; }
+
+  .answer { background: var(--g2); border-color: var(--g3); }
+  .answer__line { font-size: 1.35rem; line-height: 1.3; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+  .answer__evidence { margin-top: 0.4rem; color: var(--g7); font-size: 0.92rem; }
+  .answer__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+  .now-tag {
+    display: inline-block; padding: 0.05rem 0.5rem; border-radius: 999px;
+    background: var(--ink); color: var(--g0); font-size: 0.75rem; font-weight: 700;
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.1rem;
+    border: 1px solid var(--ink); border-radius: var(--r); background: var(--g0);
+    font: inherit; font-weight: 600; color: var(--ink); text-decoration: none;
+  }
+  .btn--primary { background: var(--ink); color: var(--g0); }
+  .block > .btn { margin-top: 1rem; }
+
+  .plate { margin: 0; }
+  .plate img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; filter: grayscale(1) contrast(0.95); border: 1px solid var(--g2); }
+  .plate figcaption { margin-top: 0.4rem; font-size: 0.75rem; color: var(--g7); }
+  .plate--blank { display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--g2); font-size: 2rem; }
+  .plate-slot { padding: 0; border: 0; background: none; }
+
+  .strip { margin: 0; }
+  .strip svg { display: block; width: 100%; height: auto; }
+  .band--a { fill: var(--g1); }
+  .band--b { fill: var(--g2); }
+  .band-label { font-size: 12px; fill: var(--g7); }
+  .axis { font-size: 12px; fill: var(--g7); }
+  .now-line { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 2; }
+  .marker path { fill: var(--g7); }
+  .strip__summary { margin-top: 0.6rem; font-size: 0.92rem; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin-top: 0.6rem; font-size: 0.8rem; }
+  .conf { font-weight: 600; }
+
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .row {
+    display: flex; justify-content: space-between; gap: 1rem; min-height: 56px; padding: 0.7rem 0;
+    border-top: 1px solid var(--g2);
+  }
+  .row:first-child { border-top: 0; }
+  .row--here { padding: 0.75rem; margin-bottom: 0.25rem; background: var(--g1); border-radius: var(--r); border: 0; }
+  .row--empty { display: block; }
+  .row__title { font-weight: 600; }
+  .row__sub { font-size: 0.82rem; color: var(--g7); }
+  .row__end { text-align: right; font-size: 0.82rem; white-space: nowrap; }
+
+  .player { display: flex; align-items: center; gap: 0.75rem; }
+  .player__play { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--ink); color: var(--g0); font-size: 1rem; }
+  .player__wave { flex: 1; height: 28px; background: repeating-linear-gradient(90deg, var(--g3) 0 2px, transparent 2px 5px); border-radius: 3px; }
+  .note-inline { margin-top: 0.6rem; padding: 0.6rem 0.75rem; font-size: 0.82rem; background: var(--g1); border-left: 3px solid var(--g5); }
+
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem 1rem; margin: 0.5rem 0; }
+  .facts dt { font-size: 0.78rem; color: var(--g7); }
+  .facts dd { margin: 0; font-weight: 600; }
+  .similar { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 11rem)); gap: 0.75rem; }
+  .similar li { font-size: 0.85rem; }
+  .thumb { display: block; aspect-ratio: 4 / 3; background: var(--g2); margin-bottom: 0.3rem; }
+
+  .more { border-top: 1px solid var(--g2); }
+  .more:first-child { border-top: 0; }
+  .more summary { min-height: 48px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+  .names { list-style: none; padding: 0; margin: 0 0 0.5rem; }
+  .names li { display: flex; justify-content: space-between; padding: 0.4rem 0; border-top: 1px solid var(--g2); }
+  .names__lang { color: var(--g7); font-size: 0.85rem; }
+  .names__name { font-size: 1.15rem; }
+
+  .sources { padding: 1.5rem 0.25rem; }
+  .sources p + p { margin-top: 0.3rem; }
+
+  .tabbar {
+    position: fixed; inset: auto 0 0 0; z-index: 3; display: grid; grid-template-columns: repeat(4, 1fr);
+    background: var(--g0); border-top: 1px solid var(--g3);
+  }
+  .tabbar a {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60px;
+    text-decoration: none; font-size: 1.1rem; color: var(--g7);
+  }
+  .tabbar a span { font-size: 0.72rem; }
+  .tabbar a[aria-current] { color: var(--ink); font-weight: 700; box-shadow: inset 0 3px 0 var(--ink); }
+
+  /* Notes: numbered markers on blocks, text in a list */
+  [data-n]::before {
+    content: attr(data-n); position: absolute; top: -0.6rem; right: -0.4rem; z-index: 1;
+    display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%;
+    background: var(--ink); color: var(--g0); font-size: 0.75rem; font-weight: 700;
+  }
+  .badges[data-n] { position: relative; }
+  .badges[data-n]::before { top: -0.5rem; right: auto; left: -0.9rem; }
+  .notes { max-width: 72rem; margin: 0 auto 2rem; padding: 1rem 1rem 1rem 2.5rem; font-size: 0.85rem; }
+  .notes li { margin-bottom: 0.5rem; }
+  body:has(#show-notes:not(:checked)) [data-n]::before,
+  body:has(#show-notes:not(:checked)) .notes { display: none; }
+
+  @media (min-width: 960px) {
+    body { padding-bottom: 0; display: flex; flex-direction: column; }
+    .wf-banner { order: 0; }
+    .tabbar { order: 1; }
+    .topbar { order: 2; position: static; }
+    .page { order: 3; width: 100%; }
+    .notes { order: 4; }
+    .tabbar { position: sticky; top: 0; inset: auto; grid-template-columns: repeat(4, auto); justify-content: center; gap: 2rem; }
+    .tabbar a { flex-direction: row; gap: 0.4rem; min-height: 52px; }
+    .tabbar a span { font-size: 0.9rem; }
+    .page { grid-template-columns: minmax(0, 1fr) 24rem; gap: 2rem; }
+    .col-side { display: block; position: sticky; top: 7rem; align-self: start; }
+    .plate-slot--mobile { display: none; }
+  }
+</style>

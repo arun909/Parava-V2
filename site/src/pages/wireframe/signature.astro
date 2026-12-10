@@ -1,0 +1,109 @@
+---
+/**
+ * Signature UI styling: three directions on the same phone screen, with the Kingfisher palette
+ * and Atkinson + Anek. Real photos; season shapes illustrative. Hidden; test-only.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import SignatureMock from "../../components/wireframe/SignatureMock.astro";
+
+const photos: Record<string, string> = {
+  pitta: "media/photo/inat-5719826/sm.jpg",
+  koel: "media/photo/commons-3745626/sm.jpg",
+  hornbill: "media/photo/inat-204107436/sm.jpg",
+  flamingo: "media/photo/commons-148118019/sm.jpg",
+};
+const photoCss = Object.entries(photos)
+  .map(([id, src]) => `.ph-${id}{background-image:url(data:image/jpeg;base64,${readFileSync(join(process.cwd(), "public/data", src)).toString("base64")})}`)
+  .join("\n");
+
+const featured = {
+  id: "pitta", name: "Indian Pitta", local: "കാവി", lang: "ml", sci: "Pitta brachyura", no: 625,
+  status: "winter" as const, likely: "Likely", months: [0.55, 0.5, 0.4, 0.2, 0.02, 0, 0, 0, 0.05, 0.35, 0.6, 0.6],
+};
+const list = [
+  { id: "koel", name: "Asian Koel", local: "", lang: "ml", sci: "", no: 0, status: "resident" as const, likely: "Likely", months: [0.35, 0.4, 0.55, 0.7, 0.7, 0.6, 0.45, 0.35, 0.3, 0.3, 0.3, 0.3] },
+  { id: "hornbill", name: "Great Hornbill", local: "", lang: "ml", sci: "", no: 0, status: "resident" as const, likely: "Possible", months: [0.2, 0.22, 0.25, 0.25, 0.2, 0.15, 0.12, 0.12, 0.15, 0.18, 0.2, 0.2] },
+  { id: "flamingo", name: "Greater Flamingo", local: "", lang: "ml", sci: "", no: 0, status: "winter" as const, likely: "Unlikely", months: [0.1, 0.1, 0.06, 0.02, 0, 0, 0, 0, 0, 0.03, 0.06, 0.08] },
+];
+
+const directions = [
+  {
+    variant: "plate" as const,
+    name: "A. Field plate",
+    idea: "A modern field guide. Photos are square-cornered plates with an inscription line and the bird's India-checklist number. Hairline ink rules organise the page instead of boxes and shadows.",
+    signature: ["Plates with checklist numbers (No. 625)", "Italic inscription under every photo", "Ink hairline rules and dividers", "2 px corners, no shadows"],
+    feel: "Editorial, scholarly, calm. Closest to a field guide or museum site.",
+    risk: "Can feel austere; needs good photos to carry warmth.",
+  },
+  {
+    variant: "ribbon" as const,
+    name: "B. Almanac ribbon",
+    idea: "Time is the motif. A 48-week year ribbon with a marigold Now mark runs under the header on every page, and dividers are tick rules. Soft rounded cards hold the content.",
+    signature: ["Year ribbon with Now on every page", "Tick-rule dividers (the Season Strip's rhythm)", "Marigold Now as the one bright spot", "16 px cards, segmented tabs"],
+    feel: "Distinctive and purposeful: says 'when' at a glance. Modern but not trendy.",
+    risk: "The ribbon must stay subtle, or it becomes decoration.",
+  },
+  {
+    variant: "kit" as const,
+    name: "C. Field kit",
+    idea: "A tactile, modern app. Large radii, tinted surfaces, pill controls, bento tiles sized by importance, and a floating dark tab bar.",
+    signature: ["Bento tiles: the bird that matters most is biggest", "Pill buttons, chips and tabs", "Floating ink tab bar with marigold active state", "22 px radii, soft elevation"],
+    feel: "Friendly, app-like, playful. Closest to current consumer apps.",
+    risk: "Most like other apps; the least 'Parava'.",
+  },
+];
+const fonts =
+  "https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Atkinson+Hyperlegible+Next:ital,wght@0,400..700;1,400&family=Noto+Sans+Malayalam:wght@400..600&display=swap";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Signature styling · Parava</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href={fonts} />
+    <style set:html={photoCss} />
+    <style is:global>
+      body { margin: 0; font: 16px/1.5 "Atkinson Hyperlegible Next", system-ui, sans-serif; color: #1f2225; background: #e9ecee; }
+      main { max-width: 84rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+      h1 { font: 650 2rem/1.1 "Anek Latin", sans-serif; font-variation-settings: "wdth" 87.5; margin: 0 0 0.4rem; }
+      .lede { max-width: 60rem; color: #444; margin: 0 0 1.5rem; }
+      .cols { display: flex; gap: 1.5rem; overflow-x: auto; padding-bottom: 1rem; align-items: flex-start; }
+      .col { width: 390px; flex: none; }
+      .col h2 { font: 650 1.45rem/1.15 "Anek Latin", sans-serif; font-variation-settings: "wdth" 87.5; margin: 0 0 0.3rem; }
+      .col p { margin: 0 0 0.5rem; font-size: 0.92rem; }
+      .col ul { margin: 0 0 0.5rem; padding-left: 1.1rem; font-size: 0.9rem; }
+      .col .muted { color: #555; }
+      .mock { margin-top: 1rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="/wireframe/">‹ Wireframes</a></p>
+      <h1>Signature styling</h1>
+      <p class="lede">
+        Three directions on the same phone screen (This week near you, in Kerala), all with the Kingfisher
+        palette and Atkinson + Anek. Only the shape language, surfaces and motif change. Elements can be
+        mixed across directions; pick what feels most like Parava.
+      </p>
+      <div class="cols">
+        {
+          directions.map((d) => (
+            <section class="col">
+              <h2>{d.name}</h2>
+              <p>{d.idea}</p>
+              <ul>{d.signature.map((s) => <li>{s}</li>)}</ul>
+              <p><strong>Feel:</strong> {d.feel}</p>
+              <p class="muted"><strong>Risk:</strong> {d.risk}</p>
+              <div class="mock"><SignatureMock variant={d.variant} featured={featured} list={list} /></div>
+            </section>
+          ))
+        }
+      </div>
+    </main>
+  </body>
+</html>

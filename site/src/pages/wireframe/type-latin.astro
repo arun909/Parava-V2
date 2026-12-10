@@ -1,0 +1,147 @@
+---
+/**
+ * English (Latin) type test: six candidates under Parava's real conditions. Fonts load from
+ * Google Fonts for this test only. Hidden: noindex, not in the nav.
+ */
+const fonts = [
+  { id: "anek", name: "Anek Latin", family: '"Anek Latin"', kind: "Humanist-grotesque hybrid · Ek Type", italic: false },
+  { id: "atkinson", name: "Atkinson Hyperlegible Next", family: '"Atkinson Hyperlegible Next"', kind: "Legibility-first · Braille Institute", italic: true },
+  { id: "sourcesans", name: "Source Sans 3", family: '"Source Sans 3"', kind: "Humanist · Adobe", italic: true },
+  { id: "plex", name: "IBM Plex Sans", family: '"IBM Plex Sans"', kind: "Grotesque, engineered · IBM", italic: true },
+  { id: "inter", name: "Inter", family: '"Inter"', kind: "Neo-grotesque UI · Rasmus Andersson", italic: true },
+  { id: "publicsans", name: "Public Sans", family: '"Public Sans"', kind: "Neo-grotesque · US government", italic: true },
+];
+const css = [
+  "family=Anek+Latin:wdth,wght@75..125,300..800",
+  "family=Atkinson+Hyperlegible+Next:ital,wght@0,300..800;1,300..800",
+  "family=Source+Sans+3:ital,wght@0,300..800;1,300..800",
+  "family=IBM+Plex+Sans:ital,wght@0,300..700;1,300..700",
+  "family=Inter:ital,opsz,wght@0,14..32,300..800;1,14..32,300..800",
+  "family=Public+Sans:ital,wght@0,300..800;1,300..800",
+].map((q) => `https://fonts.googleapis.com/css2?${q}&display=swap`);
+
+const conditions = [
+  { id: "normal", label: "Indoors", filter: "none" },
+  { id: "sun", label: "Bright sun (simulated glare: contrast 35%)", filter: "contrast(0.35) brightness(1.35)" },
+  { id: "blur", label: "Arm's length / tired eyes (0.7 px blur)", filter: "blur(0.7px)" },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>English type test · Parava</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    {css.map((href) => <link rel="stylesheet" href={href} />)}
+    <style is:global>
+      :root { --g1: #f3f3f1; --g2: #e4e4e1; --g7: #555552; --ink: #1a1a1a; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--g1); }
+      main { max-width: 90rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+      h1 { font-size: 1.8rem; margin: 0 0 0.25rem; }
+      h2 { font-size: 1.2rem; margin: 2.5rem 0 0.25rem; }
+      .hint { color: var(--g7); margin: 0 0 1rem; max-width: 62rem; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 1rem; }
+      .card { background: #fff; border: 1px solid var(--g2); border-radius: 6px; padding: 1rem 1.1rem; }
+      .tag { font: 600 0.72rem/1.4 system-ui, sans-serif; color: var(--g7); margin-bottom: 0.6rem; }
+      .tag span { font-weight: 400; }
+      .phone { width: 328px; } /* 360 px screen minus 16 px gutters */
+      .h1 { font-size: 30px; line-height: 1.1; font-weight: 650; margin: 0; }
+      .sci { font-size: 17px; margin: 0.3rem 0 0; color: #444; }
+      .body { font-size: 17px; line-height: 1.55; margin: 0.75rem 0 0; }
+      .small { font-size: 14px; line-height: 1.45; color: #444; margin: 0.4rem 0 0; }
+      .label { font-size: 13px; font-weight: 600; margin: 0.4rem 0 0; }
+      .confuse { font-size: 26px; letter-spacing: 0.04em; margin: 0; }
+      .confuse-s { font-size: 14px; margin: 0.25rem 0 0; }
+      .nums { width: 100%; font-size: 15px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      .nums td { padding: 0.2rem 0; border-top: 1px solid var(--g2); }
+      .nums td:last-child { text-align: right; }
+      .cond { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 1rem; }
+      .glare { background: #fff; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="/wireframe/">‹ Wireframes</a></p>
+      <h1>English type test</h1>
+      <p class="hint">
+        Six candidates, each at Parava's real sizes, at phone width (328 px of text). The sun and blur
+        rows simulate the field: low contrast from glare and slightly unfocused reading at arm's length.
+      </p>
+
+      <h2>1. Species page top, at phone width</h2>
+      <p class="hint">Long bird names should wrap cleanly; scientific names need a true italic.</p>
+      <div class="grid">
+        {
+          fonts.map((f) => (
+            <div class="card phone" style={`font-family:${f.family}, sans-serif`}>
+              <div class="tag">{f.name} <span>· {f.kind}</span></div>
+              <p class="h1">Malabar Whistling Thrush</p>
+              <p class="sci"><em>Myophonus horsfieldii</em> (Vigors, 1831){!f.italic && " · fake italic"}</p>
+              <p class="body"><strong>Likely</strong> in Kerala this week. Reported 13 times at 13 places in the last 30 days.</p>
+              <p class="small">Usually arrives ~4th week of Sep, leaves by mid-Apr · 1,23,456 checklists</p>
+              <p class="label">Winter visitor · Strong · Updated 22 Nov 2026</p>
+            </div>
+          ))
+        }
+      </div>
+
+      <h2>2. Characters people confuse</h2>
+      <p class="hint">Capital I, lowercase l and the digit 1; O and 0; rn and m; 5/S, 6/b, 8/B. Birders read ring numbers, counts, dates and eBird codes.</p>
+      <div class="grid">
+        {
+          fonts.map((f) => (
+            <div class="card" style={`font-family:${f.family}, sans-serif`}>
+              <div class="tag">{f.name}</div>
+              <p class="confuse">Il1| O0 rn m 5S 6b 8B</p>
+              <p class="confuse-s">Ill-defined · Illegal · 11 Oct · L1101101 · burn/bum</p>
+            </div>
+          ))
+        }
+      </div>
+
+      <h2>3. Field conditions</h2>
+      <p class="hint">The same 15 px text under the three conditions. Look for the face that stays readable longest.</p>
+      {
+        conditions.map((c) => (
+          <>
+            <h3 class="tag" style="font-size:0.85rem;margin-top:1.25rem">{c.label}</h3>
+            <div class="cond">
+              {fonts.map((f) => (
+                <div class="card glare" style={`filter:${c.filter}`}>
+                  <div class="tag">{f.name}</div>
+                  <p style={`font-family:${f.family}, sans-serif; font-size:15px; line-height:1.5; margin:0`}>
+                    Bar-headed Goose · Winter visitor · last seen 21 Nov at Keoladeo, 1,140 birds. Greenish Warbler vs Green Warbler.
+                  </p>
+                </div>
+              ))}
+            </div>
+          </>
+        ))
+      }
+
+      <h2>4. Numbers in tables</h2>
+      <p class="hint">Tabular figures (fixed-width digits) keep columns aligned. Some Google Fonts subsets strip this feature; full files from the foundry keep it.</p>
+      <div class="grid">
+        {
+          fonts.map((f) => (
+            <div class="card" style={`font-family:${f.family}, sans-serif`}>
+              <div class="tag">{f.name}</div>
+              <table class="nums">
+                <tbody>
+                  <tr><td>Kerala</td><td>1,23,456</td></tr>
+                  <tr><td>Rajasthan</td><td>11,111</td></tr>
+                  <tr><td>Nagaland</td><td>808</td></tr>
+                  <tr><td>Ladakh</td><td>17</td></tr>
+                </tbody>
+              </table>
+            </div>
+          ))
+        }
+      </div>
+    </main>
+  </body>
+</html>
