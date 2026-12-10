@@ -10,30 +10,12 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { defaultPaths } from "../../db/paths.ts";
+import { ebirdClient, ebirdKey } from "../../ebird/api.ts";
 
-const KEY = process.env.EBIRD_API_KEY;
-if (!KEY) {
-  console.error("EBIRD_API_KEY is not set. Run with: bun --env-file=pipeline/.env ...");
-  process.exit(2);
-}
-const API = "https://api.ebird.org/v2";
+const get = ebirdClient(ebirdKey());
 const day = new Date().toISOString().slice(0, 10);
 const dir = join(defaultPaths().dataDir, "sources", "ebird-api", day);
 mkdirSync(dir, { recursive: true });
-
-/** One request at a time, at most one per second (eBird's guidance). */
-let last = 0;
-async function get(path: string): Promise<string> {
-  const wait = last + 1000 - Date.now();
-  if (wait > 0) await Bun.sleep(wait);
-  for (let attempt = 1; ; attempt++) {
-    last = Date.now();
-    const res = await fetch(`${API}/${path}`, { headers: { "X-eBirdApiToken": KEY as string } });
-    if (res.ok) return res.text();
-    if (attempt >= 3 || res.status === 403) throw new Error(`${path}: HTTP ${res.status}`);
-    await Bun.sleep(3000 * attempt);
-  }
-}
 const save = (file: string, body: string) => {
   writeFileSync(join(dir, file), body);
   return body;
