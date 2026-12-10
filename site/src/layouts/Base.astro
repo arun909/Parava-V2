@@ -1,4 +1,7 @@
 ---
+import { Font } from "astro:assets";
+import "../styles/tokens.css";
+import "../styles/chamfer-button.css";
 import "../styles/global.css";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
@@ -20,6 +23,16 @@ const fullTitle = title === "Parava" ? title : `${title} · Parava`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <title>{fullTitle}</title>
+    <script is:inline>
+      // Apply a saved light/dark choice before first paint (see ThemeToggle.astro).
+      try {
+        const t = localStorage.getItem("parava-theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <Font cssVariable="--font-text" preload={[{ weight: 400, style: "normal", subset: "latin" }]} />
+    <Font cssVariable="--font-display" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>

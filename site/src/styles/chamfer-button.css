@@ -1,0 +1,191 @@
+/*
+ * Chamfered button (.cbtn). Plain CSS: works on any <a> or <button>, and is what the
+ * Astro (ChamferButton.astro) and React (react/ChamferButton.tsx) components render.
+ *
+ *   <div class="cbtn-surface-dark">
+ *     <div class="cbtn-group">
+ *       <a class="cbtn cbtn--primary" href="/near/">
+ *         See birds near me <span class="cbtn__arrow" aria-hidden="true">→</span>
+ *       </a>
+ *       <a class="cbtn cbtn--outline" href="/species/">Browse species</a>
+ *     </div>
+ *   </div>
+ *
+ * Shape: top-left and bottom-right corners cut at 45°. The element itself is not clipped
+ * (a clip-path would also clip the focus outline); two layers behind the label are:
+ *   ::before  the edge, the full shape in the border colour;
+ *   ::after   the fill, inset by the border width, with a smaller cut so the 1.5px edge
+ *             stays the same width along the diagonals (cut − border × (2 − √2)).
+ * The fill can't be transparent (the edge layer would show through), so "transparent"
+ * means the colour of the surface the button sits on: wrap buttons in a surface class.
+ *
+ * Rules: one primary per view, with an outline button beside it for the secondary
+ * action; every button the same height and cut. Primary on dark or light surfaces,
+ * dark on light or yellow ones.
+ */
+
+:root {
+  /* From tokens.css */
+  --cbtn-yellow: var(--color-accent);
+  --cbtn-ink: var(--color-on-accent);
+  --cbtn-white: var(--white);
+  --cbtn-cut: 10px;
+  --cbtn-border: 1.5px;
+  --cbtn-height: 56px;
+  --cbtn-speed: 0.3s;
+}
+
+/* Surfaces: the colour behind the button (--cbtn-surface), the outline colour on it
+   (--cbtn-line), the edge of a hovered button (--cbtn-hover-edge), and the focus
+   ring. Yellow on light is too faint for a ring or for text, so light surfaces use ink. */
+:root,
+.cbtn-surface-light {
+  --cbtn-surface: var(--cbtn-white);
+  --cbtn-line: var(--cbtn-ink);
+  --cbtn-hover-edge: var(--cbtn-ink);
+  --cbtn-focus: var(--cbtn-ink);
+}
+.cbtn-surface-dark {
+  --cbtn-surface: var(--cbtn-ink);
+  --cbtn-line: var(--cbtn-white);
+  --cbtn-hover-edge: var(--cbtn-yellow);
+  --cbtn-focus: var(--cbtn-yellow);
+}
+.cbtn-surface-yellow {
+  --cbtn-surface: var(--cbtn-yellow);
+  --cbtn-line: var(--cbtn-ink);
+  --cbtn-hover-edge: var(--cbtn-ink);
+  --cbtn-focus: var(--cbtn-ink);
+}
+
+.cbtn {
+  /* Per variant: edge colour, fill colour, label colour; and the same three on hover. */
+  --edge: var(--cbtn-line);
+  --fill: var(--cbtn-surface);
+  --label: var(--cbtn-line);
+
+  position: relative;
+  isolation: isolate; /* keeps the two layers behind the label, above the page */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75em;
+  box-sizing: border-box;
+  min-height: var(--cbtn-height);
+  padding: 18px 32px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--label);
+  font-family: var(--font-text, system-ui), sans-serif; /* the site's text font */
+  font-size: 0.875rem; /* 14px */
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--cbtn-speed) ease,
+    transform 0.1s ease;
+}
+.cbtn::before,
+.cbtn::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  transition: background-color var(--cbtn-speed) ease;
+}
+.cbtn::before {
+  --c: var(--cbtn-cut);
+  inset: 0;
+  background: var(--edge);
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+}
+.cbtn::after {
+  --c: calc(var(--cbtn-cut) - var(--cbtn-border) * 0.586);
+  inset: var(--cbtn-border);
+  background: var(--fill);
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+}
+
+.cbtn__arrow {
+  display: inline-block;
+  transition: transform var(--cbtn-speed) ease;
+}
+
+/* Variants */
+.cbtn--primary {
+  --edge: var(--cbtn-yellow);
+  --fill: var(--cbtn-yellow);
+  --label: var(--cbtn-ink);
+}
+.cbtn--outline {
+  --edge: var(--cbtn-line);
+  --fill: var(--cbtn-surface);
+  --label: var(--cbtn-line);
+}
+.cbtn--dark {
+  --edge: var(--cbtn-ink);
+  --fill: var(--cbtn-ink);
+  --label: var(--cbtn-white);
+}
+
+/* Hover: primary and outline end the same way, ink with a yellow label, so the pair
+   behaves as one and the hover carries the brand yellow. The edge is ink on light and
+   yellow surfaces, and yellow on dark ones, where an ink button would vanish into the
+   page (--cbtn-hover-edge). The dark button, already ink, empties out instead.
+   .is-hover forces the state, for documenting it. */
+:is(.cbtn:hover, .cbtn.is-hover):not(:disabled, [aria-disabled="true"]) .cbtn__arrow {
+  transform: translateX(5px);
+}
+:is(.cbtn--primary, .cbtn--outline):is(:hover, .is-hover):not(:disabled, [aria-disabled="true"]) {
+  --edge: var(--cbtn-hover-edge);
+  --fill: var(--cbtn-ink);
+  --label: var(--cbtn-yellow);
+}
+.cbtn--dark:is(:hover, .is-hover):not(:disabled, [aria-disabled="true"]) {
+  --fill: var(--cbtn-surface);
+  --label: var(--cbtn-ink);
+}
+
+.cbtn:focus-visible {
+  outline: 2px solid var(--cbtn-focus);
+  outline-offset: 3px;
+}
+.cbtn:active:not(:disabled, [aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+.cbtn:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+a.cbtn[aria-disabled="true"] {
+  pointer-events: none;
+}
+
+/* A primary and its secondary side by side; on phones, full width and stacked. */
+.cbtn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+@media (max-width: 40rem) {
+  .cbtn-group {
+    flex-direction: column;
+  }
+  .cbtn-group > .cbtn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cbtn,
+  .cbtn::before,
+  .cbtn::after,
+  .cbtn__arrow {
+    transition: none;
+  }
+}

@@ -1,0 +1,149 @@
+/*
+ * Parava colour tokens: the one place colours are defined.
+ *
+ * Raw tokens are the palette itself. Components never use them directly: they use the
+ * semantic --color-* tokens below, which switch between the light and dark themes.
+ * Rough proportions: ~70% ink/white, 20% green, 8% yellow, 2% orange.
+ *
+ * Rules:
+ * - Primary buttons: yellow with ink text. Never yellow text or thin yellow lines on white
+ *   (1.4:1).
+ * - Orange (--color-live) is for live / real-time indicators only.
+ * - Green text on dark uses --green-light (6.4:1 on ink); --green on ink is only 3.3:1.
+ *
+ * Dark covers the landing page only (the page with .hero) for now, and the footer, which
+ * is always dark (.theme-dark). It is used when the visitor picks dark with the header
+ * switch, or when their device is dark and they haven't picked light.
+ *
+ * Every semantic token is defined from raw tokens only, never from another semantic one:
+ * a custom property is resolved where it is declared, so a token built from another would
+ * keep the light value inside a .theme-dark element.
+ */
+:root {
+  /* Raw: core */
+  --ink: #0e1b16; /* dark backgrounds, text on light */
+  --green: #1f7a4d; /* brand green: map lines, route accents, links on white */
+  --green-light: #3fae7a; /* green text and icons on dark */
+  --yellow: #ffd23f; /* primary buttons, highlights, hotspot markers */
+  --white: #ffffff;
+  --orange: #e4572e; /* LIVE sightings only */
+
+  /* Raw: supporting (dark) */
+  --panel: #0f1c17; /* cards and panels on dark */
+  --land: #13271f; /* map land on dark */
+  --border: #223329; /* dividers and frames on dark */
+  --text-muted: #a9b8b0; /* body text on dark: 8.6:1 on ink */
+  --text-soft: #7f968b; /* secondary labels on dark: 5.6:1 on ink */
+  --mint: #e8f3ec; /* map land and soft backgrounds on light */
+
+  /* Raw: supporting (light), derived from ink and mint */
+  --ink-muted: #44544c; /* body text on light: 8.0:1 on white, 7.1:1 on mint */
+  --ink-soft: #5c6e65; /* secondary labels on light: 5.4:1 on white */
+  --mint-deep: #ddeee3; /* hover on mint */
+  --panel-raised: #182a22; /* hover on panel */
+  --line-light: #cfddd4; /* dividers on light (decorative) */
+  --line-light-strong: #6f8379; /* control borders on light: 4.0:1 on white, 3.6:1 on mint */
+  --line-dark-strong: #5e7a6c; /* control borders on dark: 3.8:1 on ink */
+
+  /* Raw: kept for one purpose. Notable (rare or out-of-range) sightings on the
+     migration map: a red set apart from live orange. 6.6:1 on white. */
+  --red-notable: #ad2f22;
+  --red-notable-tint: #feebe8; /* badge ground: notable text on it is 5.7:1 */
+
+  /* Semantic: light theme (default) */
+  color-scheme: light;
+  --color-background: var(--white);
+  --color-surface: var(--mint);
+  --color-surface-hover: var(--mint-deep);
+  --color-text: var(--ink);
+  --color-text-muted: var(--ink-muted);
+  --color-text-soft: var(--ink-soft);
+  --color-border: var(--line-light);
+  --color-border-strong: var(--line-light-strong);
+  --color-accent: var(--yellow);
+  --color-on-accent: var(--ink);
+  --color-brand: var(--green); /* links, wordmark, icons: 5.3:1 on white, 4.7:1 on mint */
+  --color-live: var(--orange); /* 3.7:1 on white: dots and large text only on light */
+  --color-notable: var(--red-notable);
+  --color-notable-tint: var(--red-notable-tint);
+  --color-focus: var(--ink);
+  --color-focus-halo: var(--white);
+  --color-map-land: var(--mint);
+  --color-map-outline: var(--green); /* 4.7:1 on mint */
+  --color-map-route: var(--ink);
+  --color-map-marker: var(--yellow);
+  --color-map-marker-edge: var(--ink); /* yellow markers need an ink edge on light */
+  --color-shadow: var(--ink); /* shadows and scrims, both themes */
+
+  /* Old names, kept only for the /wireframe/ sandbox pages (palette explorations).
+     Not for new code. */
+  --text: var(--ink);
+  --muted: var(--ink-muted);
+  --bg: var(--white);
+  --surface: var(--mint);
+  --accent: var(--yellow);
+  --accent-text: var(--green);
+  --on-accent: var(--ink);
+  --border-divider: var(--line-light);
+  --notable: var(--red-notable);
+  --now: var(--yellow);
+}
+
+/* Semantic: dark theme. The two landing-page blocks and .theme-dark must stay identical. */
+:root[data-theme="dark"]:has(.hero),
+.theme-dark {
+  color-scheme: dark;
+  --color-background: var(--ink);
+  --color-surface: var(--panel);
+  --color-surface-hover: var(--panel-raised);
+  --color-text: var(--white);
+  --color-text-muted: var(--text-muted);
+  --color-text-soft: var(--text-soft);
+  --color-border: var(--border);
+  --color-border-strong: var(--line-dark-strong);
+  --color-accent: var(--yellow);
+  --color-on-accent: var(--ink);
+  --color-brand: var(--green-light); /* 6.4:1 on ink */
+  --color-live: var(--orange); /* 4.8:1 on ink */
+  --color-notable: var(--red-notable);
+  --color-notable-tint: var(--red-notable-tint);
+  --color-focus: var(--yellow);
+  --color-focus-halo: var(--ink);
+  --color-map-land: var(--land);
+  --color-map-outline: var(--green-light); /* --green on land is 2.95:1, below 3:1 */
+  --color-map-route: var(--yellow);
+  --color-map-marker: var(--yellow);
+  --color-map-marker-edge: var(--ink);
+
+  --cbtn-hover-edge: var(--yellow);
+  --cbtn-focus: var(--yellow);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):has(.hero) {
+    color-scheme: dark;
+    --color-background: var(--ink);
+    --color-surface: var(--panel);
+    --color-surface-hover: var(--panel-raised);
+    --color-text: var(--white);
+    --color-text-muted: var(--text-muted);
+    --color-text-soft: var(--text-soft);
+    --color-border: var(--border);
+    --color-border-strong: var(--line-dark-strong);
+    --color-accent: var(--yellow);
+    --color-on-accent: var(--ink);
+    --color-brand: var(--green-light);
+    --color-live: var(--orange);
+    --color-notable: var(--red-notable);
+    --color-notable-tint: var(--red-notable-tint);
+    --color-focus: var(--yellow);
+    --color-focus-halo: var(--ink);
+    --color-map-land: var(--land);
+    --color-map-outline: var(--green-light);
+    --color-map-route: var(--yellow);
+    --color-map-marker: var(--yellow);
+    --color-map-marker-edge: var(--ink);
+
+    --cbtn-hover-edge: var(--yellow);
+  --cbtn-focus: var(--yellow);
+  }
+}
