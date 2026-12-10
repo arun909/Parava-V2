@@ -31,3 +31,5 @@ export const sourcesDir = (p: Paths): string => join(p.dataDir, "sources");
 export const rawDir = (p: Paths, source: string, release: string): string =>
   join(p.dataDir, "raw", source, release);
 export const backupsDir = (p: Paths): string => join(p.dataDir, "backups");
+/** Local copy of a file that is mirrored to R2 at the same key (e.g. media/photo/…/sm.jpg). */
+export const localKey = (p: Paths, key: string): string => join(p.dataDir, key);
