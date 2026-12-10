@@ -3,20 +3,27 @@
  *
  *   bun run db:export-site [outDir]     default: site/.data
  *
- * Writes species/index.json, species/{slug}.json and lookups.json. The output is
- * gitignored: SoIB's licence is unconfirmed, so nothing here is published yet.
+ * Writes species/index.json, species/{slug}.json and lookups.json, then places, hotspots and
+ * recent sightings (export-places.ts). The output is gitignored: SoIB's licence is
+ * unconfirmed, so nothing here is published yet.
+ *
+ *   bun run db:export-site [buildDir] [publicDir]   defaults: site/.data, site/public/data
  * The real versioned export (v/{run}/…) is the pipeline's `export` stage.
  */
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type {
   Assessment,
   Lookups,
   SpeciesDetail,
   SpeciesName,
+  SpeciesPhoto,
   SpeciesSummary,
 } from "@parava/shared";
+import { copyPhotos, readPhotos } from "../media/export.ts";
 import { Db, type Row } from "./duck.ts";
+import { buildPlaces, readLatestRecent, readPlacesInput, writePlaces } from "./export-places.ts";
+import { type Windows, writeRoutes } from "./export-routes.ts";
 import { dbFile, defaultPaths } from "./paths.ts";
 
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
@@ -35,7 +42,11 @@ function byTaxon(rows: Row[]): Map<string, Row[]> {
   return m;
 }
 
-export async function exportSite(db: Db, outDir: string): Promise<number> {
+export async function exportSite(
+  db: Db,
+  outDir: string,
+  photos: Map<string, SpeciesPhoto> = new Map(),
+): Promise<number> {
   // One query per table; joined in memory. Cheap at ~1,400 species.
   const species = await db.rows(`
     SELECT s.*, f.order_id, o.sci_name AS order_sci
@@ -176,6 +187,7 @@ export async function exportSite(db: Db, outDir: string): Promise<number> {
           nGrids: num(a.n_grids),
         }),
       ),
+      photo: photos.get(id) ?? null,
       releases,
     };
 
@@ -188,13 +200,78 @@ export async function exportSite(db: Db, outDir: string): Promise<number> {
   return index.length;
 }
 
+/** Each route's window, from the hand-kept list in content/flyways/routes.json. */
+function routeWindows(): Windows {
+  const file = new URL("../../../content/flyways/routes.json", import.meta.url).pathname;
+  if (!existsSync(file)) return new Map();
+  const list = JSON.parse(readFileSync(file, "utf8")) as {
+    species: { code: string; window: [number, number, number, number] }[];
+  };
+  return new Map(list.species.map((s) => [s.code, s.window]));
+}
+
+/** eBird code → [English name, scientific name], for the map island's labels and search. */
+async function speciesNames(db: Db): Promise<Record<string, [string, string]>> {
+  const rows = await db.rows(`
+    SELECT x.external_id AS code, s.en_name, s.sci_name
+    FROM current_species s JOIN taxon_xref x ON x.taxon_id = s.taxon_id AND x.system = 'ebird'
+    ORDER BY s.sort_order`);
+  return Object.fromEntries(
+    rows.map((r) => [String(r.code), [String(r.en_name), String(r.sci_name)]]),
+  );
+}
+
 if (import.meta.main) {
-  const outDir = process.argv[2] ?? new URL("../../../site/.data", import.meta.url).pathname;
-  const db = await Db.open(dbFile(defaultPaths(), "base"), { readOnly: true });
+  const siteDir = new URL("../../../site", import.meta.url).pathname;
+  const outDir = process.argv[2] ?? join(siteDir, ".data");
+  const publicDir = process.argv[3] ?? join(siteDir, "public", "data");
+  const paths = defaultPaths();
+  const db = await Db.open(dbFile(paths, "base"), { readOnly: true });
+  const derived = await Db.open(dbFile(paths, "derived"), { readOnly: true });
+  const content = await Db.open(dbFile(paths, "content"), { readOnly: true });
   try {
-    const n = await exportSite(db, outDir);
+    const photos = await readPhotos(content, paths);
+    const n = await exportSite(db, outDir, photos);
     console.log(`Exported ${n} species to ${outDir}`);
+
+    const recent = readLatestRecent(paths);
+    const out = buildPlaces(await readPlacesInput(db, derived, recent));
+    const warnings = writePlaces(out, outDir, publicDir, await speciesNames(db));
+    // After writePlaces, which clears publicDir
+    const copied = copyPhotos(photos.values(), paths, publicDir);
+    console.log(
+      `Exported ${photos.size} photos (${copied} files copied to ${publicDir}/media; ` +
+        "bun run media:fetch for the rest)",
+    );
+    const nRoutes = await writeRoutes(db, derived, publicDir, routeWindows());
+    console.log(`Exported ${nRoutes} migration routes (bun run routes:build for more)`);
+    const nRecent = out.recentByState.reduce((t, f) => t + f.rows.length, 0);
+    console.log(
+      `Exported ${out.index.states.length} states, ${out.index.districts.length} districts, ` +
+        `${out.hotspotFiles.reduce((t, f) => t + f.hotspots.length, 0)} hotspots`,
+    );
+    console.log(
+      recent
+        ? `Exported ${nRecent} recent sightings of ${out.recentBySpecies.length} species (fetched ${recent.fetchedAt})`
+        : "No recent sightings yet: run src/ebird/fetch-recent.ts",
+    );
+    if (out.rolledUp) {
+      console.log(
+        `Counted ${out.rolledUp} sightings of subspecies groups and forms as their species`,
+      );
+    }
+    if (out.unmatched.size) {
+      const top = [...out.unmatched].sort((a, b) => b[1] - a[1]).slice(0, 8);
+      console.log(
+        `Dropped ${[...out.unmatched.values()].reduce((a, b) => a + b, 0)} sightings of ` +
+          `${out.unmatched.size} taxa not on our checklist (newer eBird taxonomy, hybrids, escapes), e.g. ` +
+          top.map(([c, k]) => `${c}×${k}`).join(", "),
+      );
+    }
+    for (const w of warnings) console.warn(`  over budget: ${w}`);
   } finally {
     db.close();
+    derived.close();
+    content.close();
   }
 }

@@ -11,6 +11,7 @@ pipeline/.data/
 
 # Site dev data exported from the warehouse (bun run db:export-site; not licensed to publish yet)
 site/.data/
+site/public/data/
 
 # Secrets (keys live in the password manager and CI secrets)
 .env

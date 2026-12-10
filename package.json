@@ -21,7 +21,11 @@
     "db:check": "bun pipeline/src/db/cli.ts check",
     "db:report": "bun pipeline/src/db/cli.ts report",
     "db:ui": "bun pipeline/src/db/ui.ts",
-    "db:export-site": "bun pipeline/src/db/export-site.ts"
+    "db:export-site": "bun pipeline/src/db/export-site.ts",
+    "db:export-outline": "bun pipeline/src/db/export-outline.ts",
+    "media:fetch": "bun --env-file=pipeline/.env pipeline/src/media/fetch.ts",
+    "media:upload": "bun --env-file=pipeline/.env pipeline/src/media/upload.ts",
+    "routes:build": "bun pipeline/src/routes/build.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
