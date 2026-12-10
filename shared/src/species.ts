@@ -2,6 +2,7 @@
  * Species records as exported from the base database for the site.
  * Category fields hold lookup codes; resolve labels with {@link Lookups}.
  */
+import type { SpeciesPhoto } from "./media.ts";
 
 /** A lookup code, e.g. `within-india-migrant`. */
 export type Code = string;
@@ -85,6 +86,8 @@ export interface SpeciesDetail extends SpeciesSummary {
     nSubspeciesIndia: number | null;
   };
   assessments: Assessment[];
+  /** The selected photo, or null if none has been fetched yet. */
+  photo: SpeciesPhoto | null;
   /** Releases the record was built from. */
   releases: string[];
 }
