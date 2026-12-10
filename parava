@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Run the whole project locally with one command:  ./parava
+#
+#   1. installs dependencies (bun install; quick when nothing changed)
+#   2. exports site data from the local databases if it has not been exported yet
+#   3. starts the site (Astro dev server) and the Worker (wrangler dev) together
+#
+# Ctrl+C stops everything.
+set -euo pipefail
+
+cd "$(dirname "$(readlink -f "$0")")"
+
+if ! command -v bun >/dev/null 2>&1; then
+  echo "parava: Bun is not installed. Get it from https://bun.sh" >&2
+  exit 1
+fi
+
+echo "==> Installing dependencies"
+bun install
+
+if [[ ! -d site/.data ]]; then
+  if [[ -f pipeline/.data/db/parava_base.duckdb ]]; then
+    echo "==> Exporting site data from the base database"
+    bun run db:export-site
+  else
+    echo "==> No site data and no local database (pipeline/.data/db); the site may be empty." >&2
+    echo "    Build it with: bun run db:create && bun run db:load" >&2
+  fi
+fi
+
+pids=()
+cleanup() {
+  trap - INT TERM EXIT
+  echo
+  echo "==> Stopping"
+  for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; done
+  wait 2>/dev/null || true
+}
+trap cleanup INT TERM EXIT
+
+echo "==> Starting site"
+(cd site && bun run dev) &
+pids+=($!)
+
+if [[ -f worker/.dev.vars ]]; then
+  echo "==> Starting worker"
+  (cd worker && bun run dev) &
+  pids+=($!)
+else
+  echo "==> Skipping worker: worker/.dev.vars is missing (copy worker/.dev.vars.example)" >&2
+fi
+
+# Exit when any process stops; the trap stops the rest.
+wait -n
