@@ -1,0 +1,21 @@
+{
+  "$comment": "Pilot species for migration routes (bun run routes:build). Each window [west, south, east, north] keeps the population that reaches India and drops others, so they don't pull the monthly centre. Windows are a first guess and need review by someone who knows each species. gbifName is only needed when GBIF uses a different scientific name.",
+  "species": [
+    {
+      "code": "amufal1",
+      "population": "East Asia to southern Africa",
+      "window": [10, -40, 150, 60]
+    },
+    { "code": "bahgoo", "population": "Central Asian Flyway", "window": [60, 0, 120, 60] },
+    { "code": "demcra1", "population": "Central Asian Flyway", "window": [45, -5, 125, 75] },
+    { "code": "comcra", "population": "Central Asian Flyway", "window": [45, -5, 95, 75] },
+    { "code": "rossta2", "population": "Central Asian Flyway", "window": [45, -5, 125, 75] },
+    { "code": "blrwar1", "population": "Central Asian Flyway", "window": [45, -5, 125, 75] },
+    { "code": "grewar3", "population": "Central Asian Flyway", "window": [45, -5, 125, 75] },
+    { "code": "rudshe", "population": "Central Asian Flyway", "window": [45, -5, 125, 75] },
+    { "code": "palhar1", "population": "Central Asian Flyway", "window": [45, -5, 125, 75] },
+    { "code": "comros", "population": "Central Asian Flyway", "window": [45, -5, 125, 75] },
+    { "code": "indpit1", "population": "Indian Subcontinent", "window": [60, 0, 100, 40] },
+    { "code": "btbeat1", "population": "Indian Subcontinent", "window": [60, 0, 100, 45] }
+  ]
+}
