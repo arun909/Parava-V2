@@ -1,11 +1,13 @@
 ---
 import { isActive, primaryNav } from "../lib/nav";
+import Search from "./Search.astro";
+import ThemeToggle from "./ThemeToggle.astro";
 
 const { pathname } = Astro.url;
 ---
 
 <header class="site-header">
-  <div class="container site-header__inner">
+  <div class="site-header__inner">
     <a class="site-header__brand" href="/">Parava</a>
     <nav class="site-nav" aria-label="Primary">
       <ul class="site-nav__list">
@@ -20,5 +22,9 @@ const { pathname } = Astro.url;
         }
       </ul>
     </nav>
+    <div class="site-header__tools">
+      <ThemeToggle />
+      <Search />
+    </div>
   </div>
 </header>

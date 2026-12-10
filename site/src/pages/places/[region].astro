@@ -16,9 +16,13 @@ const { place } = Astro.props;
 ---
 
 <Base title={place.name}>
+  <p class="breadcrumb"><a href={`/migration/?state=${place.code}`}>← Migration map</a></p>
   <PageHeader title={place.name} lede={place.code} />
   <Placeholder label="What's changing this week" />
+  <Placeholder
+    label="Migration calendar"
+    note="Arrivals, peaks and departures by week; expected dates, spread and reliability."
+  />
   <Placeholder label="Species by month" />
   <Placeholder label="Specialities and endemics" />
-  <Placeholder label="Arrival and departure forecasts" note="Expected date, spread, reliability." />
 </Base>

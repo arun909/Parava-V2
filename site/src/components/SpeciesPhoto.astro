@@ -1,0 +1,39 @@
+---
+/**
+ * A species photo with its credit and licence, which every reusable licence requires.
+ * Files come from R2 behind the CDN (PUBLIC_DATA_URL), or /data in local dev.
+ * The browser picks the small or large copy for the screen and only fetches that one.
+ */
+import { PHOTO_SOURCE_NAME, type SpeciesPhoto } from "@parava/shared";
+
+interface Props {
+  photo: SpeciesPhoto;
+  alt: string;
+  /** Lazy-load photos below the first screen; the species page's own photo loads at once. */
+  lazy?: boolean;
+}
+
+const { photo, alt, lazy = false } = Astro.props;
+const base = (import.meta.env.PUBLIC_DATA_URL || "/data").replace(/\/$/, "");
+const url = (src: string) => `${base}/${src}`;
+---
+
+<figure class="species-photo">
+  <img
+    src={url(photo.sm.src)}
+    srcset={`${url(photo.sm.src)} ${photo.sm.width}w, ${url(photo.lg.src)} ${photo.lg.width}w`}
+    sizes="(min-width: 48rem) 40rem, 100vw"
+    width={photo.lg.width}
+    height={photo.lg.height}
+    alt={alt}
+    loading={lazy ? "lazy" : "eager"}
+    fetchpriority={lazy ? "auto" : "high"}
+    decoding="async"
+  />
+  <figcaption class="muted">
+    Photo: <a href={photo.sourceUrl}>{photo.credit}</a>
+    {" · "}
+    {photo.licenceUrl ? <a href={photo.licenceUrl} rel="license">{photo.licence}</a> : photo.licence}
+    {" · "}via {PHOTO_SOURCE_NAME[photo.source]}
+  </figcaption>
+</figure>

@@ -1,0 +1,248 @@
+---
+/**
+ * Landing-page map, drawn once at build time as an inline SVG (no map library, no tiles):
+ *
+ *  - The world's land and country borders (Natural Earth, via
+ *    pipeline/src/db/export-world.ts), on a Miller projection, fading with distance from
+ *    India. Borders follow India's point of view and stop short of India.
+ *  - India on top, with a soft glow and faint lines between states (Survey of India
+ *    boundaries, via pipeline/src/db/export-outline.ts).
+ *  - Recent eBird sightings as faint dots, a few of which pulse.
+ *  - The autumn journeys of a few migrants, from their breeding grounds into India, through
+ *    the monthly range centres in public/data/routes/. Each draws itself once on load.
+ *
+ * Motion (the pulses and the drawing) is off with reduced motion: routes are then simply there.
+ *
+ * The SVG holds the whole world, much bigger than the hero. CSS sizes it (--deg: pixels
+ * per degree of longitude) and moves it so India lands where the layout wants it; --fx
+ * and --fy say where India is inside the SVG.
+ */
+import { autumnRoutes, pulseDots, sightingDots } from "../lib/hero-map-data";
+import outline from "../data/india-outline.json";
+import world from "../data/world-land.json";
+
+const { fit = false } = Astro.props as { fit?: boolean };
+
+// The world runs from SEAM to SEAM + 360 (matching pipeline/src/db/export-world.ts), so
+// India sits left of centre and the cut falls in the Atlantic, far off-screen.
+const SEAM = -30;
+const [S_LAT, N_LAT] = world.lat as [number, number];
+const WIDTH = 3600; // 10 units per degree of longitude
+const UNIT = WIDTH / 360;
+const rad = (d: number) => (d * Math.PI) / 180;
+/** Miller cylindrical: like Mercator near the equator, gentler toward the poles. */
+const millerY = (lat: number) => 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * rad(lat)));
+const TOP = millerY(N_LAT);
+const HEIGHT = Math.round((TOP - millerY(S_LAT)) * (180 / Math.PI) * UNIT);
+
+const project = (lon: number, lat: number): [number, number] => [
+  ((((lon - SEAM) % 360) + 360) % 360) * UNIT,
+  (TOP - millerY(lat)) * (180 / Math.PI) * UNIT,
+];
+const f = (n: number) => Math.round(n * 10) / 10;
+
+// India's middle, for placing the map and centring the fade.
+const [indiaX, indiaY] = project(80, 22);
+
+/** Polygons of [lon, lat] rings as one SVG path, every ring closed. */
+const toPath = (polys: number[][][][]) =>
+  polys
+    .flatMap((poly) =>
+      poly.map(
+        (ring) => `M${ring.map(([lon, lat]) => project(lon, lat).map(f).join(",")).join("L")}Z`,
+      ),
+    )
+    .join("");
+// Land and borders are already in SEAM..SEAM+360 longitudes: projected without wrapping.
+const worldPt = ([lon, lat]: number[]) =>
+  [(lon - SEAM) * UNIT, project(0, lat)[1]].map(f).join(",");
+const landPath = (world.land as number[][][][])
+  .flatMap((poly) => poly.map((ring) => `M${ring.map(worldPt).join("L")}Z`))
+  .join("");
+// Other countries' borders; none inside or along India, whose border is its own outline.
+const bordersPath = (world.borders as number[][][])
+  .map((line) => `M${line.map(worldPt).join("L")}`)
+  .join("");
+// Outer edges only: the holes are slivers left between states when the outline was merged,
+// and would draw as stray dashes inside India.
+const indiaPath = toPath((outline.india as number[][][][]).map((poly) => poly.slice(0, 1)));
+// Lines between states, drawn faintly inside India.
+const statesPath = ((outline as { states?: number[][][] }).states ?? [])
+  .map((line) => `M${line.map(([lon, lat]) => project(lon, lat).map(f).join(",")).join("L")}`)
+  .join("");
+
+const dots = sightingDots(project);
+const pulses = pulseDots(dots, 14);
+const routes = autumnRoutes(project);
+
+// Fitted hero: one route at a time, looping. Each gets a SLOT seconds: it flies in over
+// FLY, lands, holds, and fades out over FADE before the next starts.
+const SLOT = 4.2;
+// Routes wait for the opening zoom into India (see .hero-map--fit in global.css).
+const START = 2.8;
+const FLY = 2.2;
+const FADE = 0.6;
+const CYCLE = routes.length * SLOT;
+const pc = (sec: number) => `${((sec / CYCLE) * 100).toFixed(3)}%`;
+const ease = "cubic-bezier(0.45, 0, 0.25, 1)";
+const routeCss = `
+@media (prefers-reduced-motion: no-preference) {
+  .hero-map--fit .hero-map__routes > g { opacity: 0; animation: hr-group ${CYCLE}s linear infinite both; animation-delay: calc(${START}s + var(--i) * ${SLOT}s); }
+  .hero-map--fit .hero-map__route, .hero-map--fit .hero-map__route-halo { animation: hr-draw ${CYCLE}s infinite both; animation-delay: calc(${START}s + var(--i) * ${SLOT}s); }
+  .hero-map--fit .hero-map__route-arrow { animation: hr-arrow ${CYCLE}s linear infinite both; animation-delay: calc(${START}s + var(--i) * ${SLOT}s); }
+  .hero-map--fit .hero-map__route-tail { animation: hr-tail ${CYCLE}s infinite both, hr-tail-o ${CYCLE}s linear infinite both; animation-delay: calc(${START}s + var(--i) * ${SLOT}s); }
+  .hero-map--fit .hero-map__route-ripple { animation: hr-ripple ${CYCLE}s infinite both; animation-delay: calc(${START}s + var(--i) * ${SLOT}s); }
+}
+@keyframes hr-group { 0% { opacity: 1 } ${pc(SLOT - FADE)} { opacity: 1 } ${pc(SLOT)} { opacity: 0 } 100% { opacity: 0 } }
+@keyframes hr-draw { 0% { stroke-dashoffset: 1; animation-timing-function: ${ease} } ${pc(FLY)} { stroke-dashoffset: 0 } 100% { stroke-dashoffset: 0 } }
+@keyframes hr-arrow { 0%, ${pc(FLY - 0.1)} { opacity: 0 } ${pc(FLY + 0.2)} { opacity: 1 } 100% { opacity: 1 } }
+@keyframes hr-tail {
+  0% { stroke-dashoffset: 0.12; animation-timing-function: ${ease} }
+  ${pc(FLY)} { stroke-dashoffset: -0.88 }
+  100% { stroke-dashoffset: -0.88 }
+}
+@keyframes hr-tail-o { 0% { opacity: 0 } ${pc(0.2)} { opacity: 0.9 } ${pc(FLY - 0.3)} { opacity: 0.9 } ${pc(FLY)} { opacity: 0 } 100% { opacity: 0 } }
+@keyframes hr-ripple {
+  0%, ${pc(FLY - 0.1)} { opacity: 0; transform: scale(0.2); animation-timing-function: ease-out }
+  ${pc(FLY - 0.05)} { opacity: 0.9; transform: scale(0.2); animation-timing-function: ease-out }
+  ${pc(FLY + 1.3)} { opacity: 0; transform: scale(2.6) }
+  100% { opacity: 0; transform: scale(2.6) }
+}`;
+const flyFrac = (FLY / CYCLE).toFixed(4);
+const headOffFrac = ((FLY + 0.35) / CYCLE).toFixed(4);
+
+const label = `Map of India at the centre of the surrounding world, with dots for recent bird sightings across India${
+  routes.length
+    ? `, and the autumn journeys into India of the ${routes.map((r) => r.name).join(", ")}`
+    : ""
+}.`;
+---
+
+{fit && <Fragment set:html={`<style>${routeCss}</style>`} />}
+<figure
+  class:list={["hero-map", { "hero-map--fit": fit }]}
+  style={`--fx: ${(indiaX / WIDTH).toFixed(4)}; --fy: ${(indiaY / HEIGHT).toFixed(4)}; --aspect: ${(WIDTH / HEIGHT).toFixed(4)}`}
+>
+  <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={label}>
+    <defs>
+      <!-- Bright around India, fading to a faint trace across the rest of the world. -->
+      <radialGradient id="hero-map-fade" gradientUnits="userSpaceOnUse" cx={f(indiaX)} cy={f(indiaY)} r={f(75 * UNIT)}>
+        <stop offset="0.2" stop-color="#fff"></stop>
+        <stop offset="1" stop-color="#fff" stop-opacity="0.12"></stop>
+      </radialGradient>
+      <mask id="hero-map-mask">
+        <rect width={WIDTH} height={HEIGHT} fill="url(#hero-map-fade)"></rect>
+      </mask>
+      <!-- Each route fades in from nothing at its start, so it arrives from far away
+           wherever the hero's edge happens to fall. -->
+      {
+        routes.map((r, i) => (
+          <>
+            <linearGradient
+              id={`hero-route-fade-${i}`}
+              gradientUnits="userSpaceOnUse"
+              x1={f(r.start[0])}
+              y1={f(r.start[1])}
+              x2={f(r.end[0])}
+              y2={f(r.end[1])}
+            >
+              <stop offset="0.12" stop-color="#fff" stop-opacity="0"></stop>
+              <stop offset="0.55" stop-color="#fff"></stop>
+            </linearGradient>
+            <mask id={`hero-route-mask-${i}`} maskUnits="userSpaceOnUse" x="0" y="0" width={WIDTH} height={HEIGHT}>
+              <rect width={WIDTH} height={HEIGHT} fill={`url(#hero-route-fade-${i})`}></rect>
+            </mask>
+          </>
+        ))
+      }
+      <!-- A soft halo under India, so it lifts off the map. -->
+      <filter id="hero-map-glow" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="14"></feGaussianBlur>
+      </filter>
+    </defs>
+
+    <g mask={fit ? undefined : "url(#hero-map-mask)"}>
+      <path class="hero-map__land" d={landPath}></path>
+      <path class="hero-map__borders" d={bordersPath}></path>
+    </g>
+    {
+      fit ? (
+        /* India popped up off the map: a soft drop shadow, a thin extruded edge (stacked
+           copies stepping down), then India itself, which pops in on load. */
+        <g class="hero-map__lift">
+          <path class="hero-map__india-shadow" d={indiaPath} transform="translate(6 14)" filter="url(#hero-map-glow)"></path>
+          {[7, 6, 5, 4, 3, 2, 1].map((k) => (
+            <path class="hero-map__india-side" d={indiaPath} transform={`translate(0 ${k * 1.1})`}></path>
+          ))}
+          <path class="hero-map__india" d={indiaPath}></path>
+          <path class="hero-map__states" d={statesPath}></path>
+        </g>
+      ) : (
+        <>
+          <path class="hero-map__india-glow" d={indiaPath} filter="url(#hero-map-glow)"></path>
+          <path class="hero-map__india" d={indiaPath}></path>
+          <path class="hero-map__states" d={statesPath}></path>
+        </>
+      )
+    }
+
+    <g class="hero-map__dots">
+      {dots.map(([x, y]) => <circle cx={f(x)} cy={f(y)} r="1.6"></circle>)}
+    </g>
+
+    <g class="hero-map__routes" aria-hidden="true">
+      {
+        routes.map((r, i) => (
+          <g style={`--i: ${i}`} mask={`url(#hero-route-mask-${i})`}>
+            <path class="hero-map__route-halo" d={r.d} pathLength="1"></path>
+            <path class="hero-map__route" id={`hero-route-${i}`} d={r.d} pathLength="1"></path>
+            {fit && (
+              <>
+                {/* A glowing comet tail and a bird-dot that fly the route as it draws, then a ripple on arrival. */}
+                <path class="hero-map__route-tail" d={r.d} pathLength="1"></path>
+                <circle class="hero-map__route-head" r="3.2" opacity="0">
+                  <animateMotion
+                    dur={`${CYCLE}s`}
+                    begin={`${(START + i * SLOT).toFixed(1)}s`}
+                    repeatCount="indefinite"
+                    calcMode="spline"
+                    keyPoints="0;1;1"
+                    keyTimes={`0;${flyFrac};1`}
+                    keySplines="0.45 0 0.25 1;0 0 1 1"
+                  >
+                    <mpath href={`#hero-route-${i}`} />
+                  </animateMotion>
+                  <animate
+                    attributeName="opacity"
+                    dur={`${CYCLE}s`}
+                    begin={`${(START + i * SLOT).toFixed(1)}s`}
+                    repeatCount="indefinite"
+                    values="1;1;0;0"
+                    keyTimes={`0;${flyFrac};${headOffFrac};1`}
+                  />
+                </circle>
+                <circle class="hero-map__route-ripple" cx={f(r.end[0])} cy={f(r.end[1])} r="10"></circle>
+              </>
+            )}
+            <path
+              class="hero-map__route-arrow"
+              d="M-7,-6 L1,0 L-7,6"
+              transform={`translate(${f(r.end[0])} ${f(r.end[1])}) rotate(${Math.round(r.angle)})`}
+            ></path>
+          </g>
+        ))
+      }
+    </g>
+
+    <g class="hero-map__pulses" aria-hidden="true">
+      {
+        pulses.map(([x, y], i) => (
+          <g transform={`translate(${f(x)} ${f(y)})`}>
+            <circle class="hero-map__pulse" r="3" style={`animation-delay: ${(i * 0.43).toFixed(2)}s`}></circle>
+            <circle class="hero-map__pin" r="2.6"></circle>
+          </g>
+        ))
+      }
+    </g>
+  </svg>
+</figure>

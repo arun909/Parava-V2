@@ -1,0 +1,1111 @@
+---
+/**
+ * Home page: "Near you this week". Photos of the migrants reported in a state in the last 7 days,
+ * the most widespread first (most districts reporting).
+ *
+ * Every bird is a card in the same chamfered container as ChamferButton (top-left and
+ * bottom-right corners cut): its photo, and under it its name and how many of the state's
+ * districts reported it. Only the centre card has the details area, always the same height (a small
+ * loader holds its place while the row moves); the other cards are just their photo. The row moves one bird at a
+ * time: it glides the next bird to the centre, pauses there, then moves on, in a loop. A card grows
+ * as it nears the centre and shrinks as it leaves. Hovering or focusing the row holds the pause.
+ * The row shows whole cards only (1, 3 or 5, by width), with the arrow buttons either side. The
+ * arrow buttons, arrow keys, a drag or swipe, or a tap on a side card bring another bird to
+ * the centre; a tap on the centre card opens the bird. While the centre bird pauses, its
+ * container's white border fills in yellow, clockwise from the top-left corner, to show when the row moves on. The last card of the loop is "See full details": the state on the
+ * Migration page, with every migrant reported there.
+ *
+ * The place picker (plain text with a pin) beside the heading starts on Kerala; it can be changed to any state with a
+ * recent-sightings file, or to the visitor's own state ("Use my location", which stays in the
+ * browser). The Kerala cards are built at build time; other states load /near/{state}.json. The
+ * choice is remembered in localStorage. Photo credits are in each image's tooltip.
+ */
+import { nearFile, nearStates } from "../lib/near-data";
+import type { NearCard } from "../lib/near";
+
+const STATE = "IN-KL";
+const file = nearFile(STATE);
+const states = nearStates();
+const birds = file?.birds ?? [];
+const nDistricts = file?.nDistricts ?? 0;
+const base = (import.meta.env.PUBLIC_DATA_URL || "/data").replace(/\/$/, "");
+const first = birds[0];
+const count = (n: number) => `${n} of ${nDistricts} districts`;
+const moreText = (total: number, name: string) =>
+  `All ${total} migrant${total === 1 ? "" : "s"} reported in ${name} this week`;
+const credit = ([, name, , , , c, licence]: NearCard) => (c ? `${name}: ${c}${licence ? `, ${licence}` : ""}` : name);
+---
+
+<section
+  class="home-section home-section--near near"
+  aria-labelledby="near-you"
+  data-near
+  data-state={STATE}
+  data-base={base}
+  data-districts={nDistricts}
+  data-total={file?.total ?? 0}
+>
+  <div class="near__head">
+    <div class="near__title">
+    <h2 id="near-you">Near you this week</h2>
+    <label class="near__place">
+      <svg class="near__pin" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"
+          fill="currentColor"
+          fill-opacity="0.16"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"></path>
+        <circle cx="12" cy="10" r="2.6" fill="currentColor"></circle>
+      </svg>
+      <span class="visually-hidden">State</span>
+      <select data-near-select>
+        {states.map((s) => <option value={s.code} selected={s.code === STATE}>{s.name}</option>)}
+        <option value="locate">Use my location</option>
+      </select>
+      <svg class="near__chevron" viewBox="0 0 12 12" aria-hidden="true">
+        <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+      </svg>
+    </label>
+    </div>
+  </div>
+  <p class="near__status" data-near-status role="status">{first ? "" : `No migrants reported in ${file?.name ?? "Kerala"} this week.`}</p>
+
+  <div class="near__stage" data-near-stage hidden={!first}>
+    <button type="button" class="near__arrow" aria-label="Previous bird" data-near-prev><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M15 4l-8 8 8 8" /></svg></button>
+    <div class="near__track" data-near-track>
+      {/* Two copies of the row, so the loop has no gap; the second is hidden from screen readers. */}
+      {[false, true].map((copy) => (
+        <ul
+          class="near__strip"
+          aria-hidden={copy ? "true" : undefined}
+          aria-label={copy ? undefined : `Migrant birds reported in ${file?.name ?? ""} this week`}
+        >
+          {birds.map((b) => {
+            const [slug, name, status, n, src] = b;
+            return (
+              <li class="near__card" data-name={name} data-count={n}>
+                <a class="near__frame" href={`/species/${slug}/`} tabindex="-1" draggable="false">
+                  <span class="near__photo">
+                    {src ? (
+                      <img
+                        src={`${base}/${src}`}
+                        alt=""
+                        title={credit(b)}
+                        loading="lazy"
+                        decoding="async"
+                        draggable="false"
+                      />
+                    ) : (
+                      <span class="near__nophoto">No photo yet</span>
+                    )}
+                  </span>
+                  <span class="near__more">
+                  <span class="near__loader" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="near__caption">
+                    <span class="near__status-tag">{status}</span>
+                    <span class="near__name" title={name}>{name}</span>
+                    <span class="near__foot">
+                    <span class="near__count">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linejoin="round"></path>
+                        <circle cx="12" cy="10" r="2.4" fill="currentColor"></circle>
+                      </svg>
+                      {count(n)}
+                    </span>
+                    </span>
+                  </span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+          <li class="near__card near__card--more" data-name="See full details" data-more>
+            <a class="near__frame" href={`/migration/?state=${STATE}`} tabindex="-1" draggable="false">
+              <span class="near__photo near__more-box">
+                <span class="near__more-icon" aria-hidden="true">→</span>
+                <span class="near__more-title">See full details</span>
+                <span class="near__more-text">{moreText(file?.total ?? 0, file?.name ?? "")}</span>
+              </span>
+            </a>
+          </li>
+        </ul>
+      ))}
+    </div>
+    {/* Announces the centre bird after the visitor moves the row (not while it drifts). */}
+    <button type="button" class="near__arrow" aria-label="Next bird" data-near-next><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M9 4l8 8-8 8" /></svg></button>
+    <p class="visually-hidden" data-near-info aria-live="off"></p>
+  </div>
+
+  {/* Under the row: a small bar that fills as the centre bird moves down the row, and its place in it. */}
+  <div class="near__progress" hidden={!first} data-near-progress>
+    <span class="near__progress-bar" aria-hidden="true"><span class="near__progress-fill" data-near-fill></span></span>
+    <span class="near__progress-text" data-near-pos>{`1 / ${file?.total ?? birds.length}`}</span>
+  </div>
+</section>
+
+<script>
+  import { nearestState, type DistrictPoint, type NearFile } from "../lib/near";
+
+  const root = document.querySelector<HTMLElement>("[data-near]");
+  const track = root?.querySelector<HTMLElement>("[data-near-track]");
+
+  if (root && track) {
+    const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const strips = [...track.querySelectorAll<HTMLElement>(".near__strip")];
+    const stage = $<HTMLElement>("[data-near-stage]");
+    const progress = $<HTMLElement>("[data-near-progress]");
+    const fill = $<HTMLElement>("[data-near-fill]");
+    const pos = $<HTMLElement>("[data-near-pos]");
+    const statusEl = $<HTMLElement>("[data-near-status]");
+    const select = $<HTMLSelectElement>("[data-near-select]");
+    const info = $<HTMLElement>("[data-near-info]");
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    const base = root.dataset.base ?? "/data";
+    const KEY = "parava:near-state";
+
+    let cards = [...track.querySelectorAll<HTMLElement>(".near__card")];
+    let nDistricts = Number(root.dataset.districts) || 0;
+    let totalMigrants = Number(root.dataset.total) || 0; // all reported in the state, more than the row shows
+    let state = root.dataset.state ?? "IN-KL";
+
+    const DWELL = 3200; // ms each bird pauses in the centre
+    const HOLD = 5000; // ms the row waits after the visitor moves it
+    const GLIDE = 900; // ms for the row's own move to the next bird
+    const USER_GLIDE = 450; // ms for a move the visitor asked for
+    const MIN_SCALE = 0.8; // size of a card one step or more from the centre
+    const MIN_OPACITY = 0.55;
+    let offset = 0;
+    let hover = false;
+    let settled = false;
+    let holdUntil = 0;
+    let holdFrom = 0; // when the current pause began, for the progress bar
+    let last = performance.now();
+    let tween: { from: number; to: number; start: number; ms: number } | null = null;
+    let active: HTMLElement | null = null;
+
+    track.classList.add("is-live");
+    // Focus inside an overflow:hidden box can still scroll it; the transform does the moving.
+    track.addEventListener("scroll", () => (track.scrollLeft = 0));
+
+    const rowWidth = () => strips[0]!.offsetWidth;
+    const step = () =>
+      (cards[0]?.offsetWidth ?? 0) + parseFloat(getComputedStyle(strips[0]!).columnGap || "0");
+
+    // How far a card's centre is from the track's centre (layout positions, so scaling is ignored).
+    // The moving strip can be the card's offsetParent (Chrome, will-change: transform); then the
+    // strip's own place in the track is added.
+    const left = (c: HTMLElement) =>
+      c.offsetLeft + (c.offsetParent === track ? 0 : (c.parentElement?.offsetLeft ?? 0));
+    const fromMid = (c: HTMLElement) =>
+      left(c) + c.offsetWidth / 2 - offset - track!.clientWidth / 2;
+
+    // The card nearest the centre of the track, and how far its centre is from it.
+    function nearest() {
+      let best: HTMLElement | null = null;
+      let delta = Number.POSITIVE_INFINITY;
+      for (const c of cards) {
+        const d = fromMid(c);
+        if (Math.abs(d) < Math.abs(delta)) {
+          delta = d;
+          best = c;
+        }
+      }
+      return { card: best, delta: best ? delta : 0 };
+    }
+
+    function highlight() {
+      const { card } = nearest();
+      if (!card || card === active) return;
+      active?.classList.remove("is-active");
+      card.classList.add("is-active");
+      active = card;
+      // Position in the list: the bird cards, then "See full details" at the end.
+      const total = card.parentElement!.querySelectorAll(".near__card:not([data-more])").length;
+      const i = [...card.parentElement!.children].indexOf(card);
+      const more = "more" in card.dataset;
+      // Out of every migrant in the state: the row shows the first few, "See full details" the rest.
+      const all = Math.max(totalMigrants, total);
+      fill.style.transform = `scaleX(${all ? (more ? 1 : (i + 1) / all) : 0})`;
+      pos.textContent = more ? `${all} / ${all}` : `${i + 1} / ${all}`;
+      info.textContent =
+        "more" in card.dataset
+          ? "See full details"
+          : `${card.dataset.name}, reported in ${card.dataset.count} of ${nDistricts} districts`;
+    }
+
+    // Each card grows as it nears the centre: full size there, MIN_SCALE a step or more away.
+    function size() {
+      const s = step() || 1;
+      for (const c of cards) {
+        const t = Math.max(0, 1 - Math.abs(fromMid(c)) / s);
+        c.style.transform = `scale(${MIN_SCALE + (1 - MIN_SCALE) * t})`;
+        c.style.opacity = String(MIN_OPACITY + (1 - MIN_OPACITY) * t);
+      }
+    }
+
+    function apply() {
+      const w = rowWidth();
+      if (w > 0) offset = ((offset % w) + w) % w;
+      for (const s of strips) s.style.transform = `translateX(${-offset}px)`;
+      size();
+      highlight();
+    }
+
+    // The centre bird's details open once the row has come to rest, and close when it moves.
+    // The pause's progress, drawn over the centre container's border: an SVG outline of the same
+    // chamfered shape, sized to the card each frame.
+    const SVG = "http://www.w3.org/2000/svg";
+    const ring = document.createElementNS(SVG, "svg");
+    const outline = document.createElementNS(SVG, "polygon");
+    ring.classList.add("near__ring");
+    ring.setAttribute("aria-hidden", "true");
+    outline.setAttribute("pathLength", "1");
+    ring.append(outline);
+    const CUT = parseFloat(getComputedStyle(root).getPropertyValue("--frame-cut")) || 22;
+    const BORDER = parseFloat(getComputedStyle(root).getPropertyValue("--frame-border")) || 4;
+    // The ring follows the centre card while it pauses. When the pause ends it stays on that card,
+    // full, and fades out as the card leaves, so the yellow never snaps away.
+    function drawRing(p: number) {
+      const target = p > 0 ? active?.querySelector<HTMLElement>(".near__frame") : null;
+      if (target && ring.parentNode !== target) {
+        ring.style.transition = "none";
+        ring.style.opacity = "0";
+        target.append(ring);
+        void ring.getBoundingClientRect();
+        ring.style.transition = "";
+      }
+      const box = ring.parentElement;
+      if (!box) return;
+      const w = box.offsetWidth;
+      const h = box.offsetHeight;
+      const i = BORDER / 2; // the middle of the edge
+      const c = CUT - BORDER * 0.2; // the cut, measured along the middle of the edge
+      ring.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      outline.setAttribute(
+        "points",
+        `${c},${i} ${w - i},${i} ${w - i},${h - c} ${w - c},${h - i} ${i},${h - i} ${i},${c} ${c},${i}`,
+      );
+      if (target) outline.style.strokeDasharray = `${p} 1`;
+      ring.style.opacity = target ? "1" : "0";
+    }
+
+    function settle() {
+      settled = true;
+      active?.classList.add("is-open");
+    }
+    function unsettle() {
+      settled = false;
+      for (const c of track!.querySelectorAll(".near__card.is-open")) c.classList.remove("is-open");
+    }
+
+    // Glide (or jump, with reduced motion) so the row moves by `by` pixels.
+    function moveBy(by: number, ms = USER_GLIDE, user = true) {
+      const now = performance.now();
+      if (user) holdFrom = holdUntil = now + HOLD; // the bar starts once the row comes to rest
+      unsettle();
+      if (still.matches) {
+        tween = null;
+        offset += by;
+        apply();
+        settle();
+        return;
+      }
+      tween = { from: offset, to: offset + by, start: now, ms };
+    }
+    const snap = () => moveBy(nearest().delta);
+    const go = (dir: number) => {
+      info.setAttribute("aria-live", "polite");
+      moveBy(nearest().delta + dir * step());
+    };
+
+    // Start with the first bird in the centre.
+    function centreFirst() {
+      const c = cards[0];
+      if (!c) return;
+      offset = left(c) + c.offsetWidth / 2 - track!.clientWidth / 2;
+      active = null;
+      unsettle();
+      apply();
+      settle();
+      holdFrom = performance.now();
+      holdUntil = Math.max(holdUntil, holdFrom + DWELL);
+    }
+
+    const ease = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2); // in-out cubic
+
+    function frame(t: number) {
+      const dt = t - last;
+      last = t;
+      const held = hover || dragging || root!.matches(":focus-within");
+      if (!cards.length) {
+        // nothing to move
+      } else if (tween) {
+        const p = Math.min(1, (t - tween.start) / tween.ms);
+        offset = tween.from + (tween.to - tween.from) * ease(p);
+        apply();
+        if (p === 1) {
+          tween = null;
+          settle();
+          holdFrom = t;
+          holdUntil = Math.max(holdUntil, t + DWELL);
+        }
+      } else if (settled && held) {
+        // Held: the pause keeps the time it had left.
+        holdFrom += dt;
+        holdUntil += dt;
+      } else if (settled && !still.matches && t > holdUntil) {
+        // The pause is over: on to the next bird.
+        info.setAttribute("aria-live", "off");
+        moveBy(nearest().delta + step(), GLIDE, false);
+      }
+      const p =
+        settled && !still.matches && holdUntil > holdFrom
+          ? (t - holdFrom) / (holdUntil - holdFrom)
+          : 0;
+      drawRing(Math.min(1, Math.max(0, p)));
+      requestAnimationFrame(frame);
+    }
+
+    $("[data-near-prev]").addEventListener("click", () => go(-1));
+    $("[data-near-next]").addEventListener("click", () => go(1));
+    root.addEventListener("keydown", (e) => {
+      if (!(e.target as Element).closest(".near__stage")) return;
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        go(1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        go(-1);
+      }
+    });
+    stage.addEventListener("mouseenter", () => (hover = true));
+    stage.addEventListener("mouseleave", () => (hover = false));
+
+    // Drag or swipe the row; let go and the nearest bird settles in the frame.
+    let dragging = false;
+    let moved = false;
+    let lastX = 0;
+    track.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      moved = false;
+      lastX = e.clientX;
+      tween = null;
+    });
+    track.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      if (!moved && Math.abs(dx) < 6) return;
+      if (!moved) {
+        track.setPointerCapture(e.pointerId);
+        unsettle();
+      }
+      moved = true;
+      lastX = e.clientX;
+      offset -= dx;
+      apply();
+    });
+    const release = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (moved) snap();
+    };
+    track.addEventListener("pointerup", release);
+    track.addEventListener("pointercancel", release);
+
+    // Sideways trackpad or shift+wheel scrolling moves the row too.
+    let wheelTimer = 0;
+    track.addEventListener(
+      "wheel",
+      (e) => {
+        const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+        if (!d) return;
+        e.preventDefault();
+        tween = null;
+        unsettle();
+        holdFrom = holdUntil = performance.now() + HOLD;
+        offset += d;
+        apply();
+        clearTimeout(wheelTimer);
+        wheelTimer = window.setTimeout(snap, 160);
+      },
+      { passive: false },
+    );
+
+    // A tap on a side card brings it to the centre; a tap on the centre card opens it.
+    track.addEventListener("click", (e) => {
+      const card = (e.target as Element).closest<HTMLElement>(".near__card");
+      if (moved || (card && card !== active)) {
+        e.preventDefault();
+        if (!moved && card) {
+          info.setAttribute("aria-live", "polite");
+          moveBy(fromMid(card));
+        }
+      }
+      moved = false;
+    });
+
+    // ---- Changing the place ----
+
+    const esc = (s: string) =>
+      s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+    const PIN =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path><circle cx="12" cy="10" r="2.4" fill="currentColor"></circle></svg>';
+
+    // The same card as the server renders, for a state loaded in the browser.
+    function cardHtml(b: NearFile["birds"][number]) {
+      const [slug, name, status, n, src, credit, licence] = b;
+      const title = credit ? `${name}: ${credit}${licence ? `, ${licence}` : ""}` : name;
+      const pic = src
+        ? `<img src="${esc(`${base}/${src}`)}" alt="" title="${esc(title)}" loading="lazy" decoding="async" draggable="false">`
+        : `<span class="near__nophoto">No photo yet</span>`;
+      return `<li class="near__card" data-name="${esc(name)}" data-count="${n}"><a class="near__frame" href="/species/${esc(slug)}/" tabindex="-1" draggable="false"><span class="near__photo">${pic}</span><span class="near__more"><span class="near__loader" aria-hidden="true"><i></i><i></i><i></i></span><span class="near__caption"><span class="near__status-tag">${esc(status)}</span><span class="near__name" title="${esc(name)}">${esc(name)}</span><span class="near__foot"><span class="near__count">${PIN}${n} of ${nDistricts} districts</span></span></span></span></a></li>`;
+    }
+
+    const moreHtml = (f: NearFile) =>
+      `<li class="near__card near__card--more" data-name="See full details" data-more><a class="near__frame" href="/migration/?state=${esc(f.state)}" tabindex="-1" draggable="false"><span class="near__photo near__more-box"><span class="near__more-icon" aria-hidden="true">→</span><span class="near__more-title">See full details</span><span class="near__more-text">All ${f.total} migrant${f.total === 1 ? "" : "s"} reported in ${esc(f.name)} this week</span></span></a></li>`;
+
+    function render(f: NearFile) {
+      nDistricts = f.nDistricts;
+      totalMigrants = f.total;
+      strips.forEach((s, i) => {
+        s.innerHTML = f.birds.map(cardHtml).join("") + moreHtml(f);
+        if (i === 0) s.setAttribute("aria-label", `Migrant birds reported in ${f.name} this week`);
+      });
+      cards = [...track!.querySelectorAll<HTMLElement>(".near__card")];
+      const empty = !f.birds.length;
+      stage.hidden = progress.hidden = empty;
+      statusEl.textContent = empty ? `No migrants reported in ${f.name} this week.` : "";
+      tween = null;
+      centreFirst();
+    }
+
+    // Fit the select to the chosen state (it would otherwise be as wide as the longest name).
+    const fits = CSS.supports("field-sizing", "content");
+    const ruler = document.createElement("span");
+    ruler.className = "near__ruler";
+    select.after(ruler);
+    const pick = (code: string) => {
+      select.value = code;
+      const text = select.selectedOptions[0]?.text ?? "";
+      select.title = text;
+      if (!fits) {
+        ruler.textContent = text;
+        select.style.width = `${ruler.offsetWidth + 20}px`; // + the room for the chevron
+      }
+    };
+
+    async function load(code: string) {
+      const previous = state;
+      pick(code);
+      if (code === state) return;
+      root!.setAttribute("aria-busy", "true");
+      try {
+        const res = await fetch(`/near/${code}.json`);
+        if (!res.ok) throw new Error(String(res.status));
+        render((await res.json()) as NearFile);
+        state = code;
+        localStorage.setItem(KEY, code);
+      } catch {
+        pick(previous);
+        statusEl.textContent = "Couldn't load that state. Try again.";
+      } finally {
+        root!.removeAttribute("aria-busy");
+      }
+    }
+
+    function locate() {
+      if (!("geolocation" in navigator)) {
+        pick(state);
+        statusEl.textContent = "Location isn't available in this browser.";
+        return;
+      }
+      statusEl.textContent = "Finding your state…";
+      navigator.geolocation.getCurrentPosition(
+        async ({ coords }) => {
+          try {
+            const points = (await (await fetch("/near/places.json")).json()) as DistrictPoint[];
+            const code = nearestState(points, coords.latitude, coords.longitude);
+            const known = code && [...select.options].some((o) => o.value === code);
+            statusEl.textContent = known ? "" : "No sightings for your state yet.";
+            if (known) await load(code);
+            else pick(state);
+          } catch {
+            pick(state);
+            statusEl.textContent = "Couldn't find your state.";
+          }
+        },
+        () => {
+          pick(state);
+          statusEl.textContent = "Location permission was not given.";
+        },
+        { maximumAge: 600_000, timeout: 10_000 },
+      );
+    }
+
+    select.addEventListener("change", () => {
+      if (select.value === "locate") locate();
+      else load(select.value);
+    });
+
+    centreFirst();
+    pick(state);
+    new ResizeObserver(apply).observe(track);
+    requestAnimationFrame(frame);
+
+    const saved = localStorage.getItem(KEY);
+    if (saved && saved !== state && [...select.options].some((o) => o.value === saved)) load(saved);
+  }
+</script>
+
+<!-- Global styles; every class is near or near__*. -->
+<style is:global>
+  .near {
+    --gap: 14px;
+    --frame-cut: 22px;
+    --frame-border: 4px;
+    --frame-edge: var(--white);
+    --frame-fill: var(--color-background);
+    --details-h: 5.5rem; /* the centre card's details area: fixed, so the centre container never resizes */
+  }
+
+  /* Heading, with the place picker beside it (below it on narrow screens). */
+  .near__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2) var(--space-4);
+  }
+  /* The heading is centred on its own (so it lines up with the centre card); the picker hangs off
+     its right-hand side on wide screens and sits under it on narrow ones. */
+  .near__title {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+  }
+  @media (min-width: 64rem) {
+    .near__place {
+      position: absolute;
+      left: calc(100% + var(--space-4));
+      top: 50%;
+      transform: translateY(-50%);
+      white-space: nowrap;
+    }
+  }
+  .home-section.near h2 {
+    font-family: var(--font-display);
+    font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem); /* 36 → 56 px: larger than other section titles */
+    line-height: 1.05;
+    margin: 0;
+    text-align: center;
+  }
+
+  /* The picker: plain text, a pin, the state and a chevron. The native <select> keeps it
+     keyboard- and screen-reader-friendly. */
+  .near__place {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+  .near__place:hover select {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .near__place:focus-within {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+  .near__pin {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    color: var(--color-brand);
+  }
+  .near__place select {
+    appearance: none;
+    field-sizing: content; /* as wide as the chosen state; the script sizes it elsewhere */
+    min-width: 0;
+    border: 0;
+    margin: 0;
+    padding: 0.25rem 1.25rem 0.25rem 0;
+    margin-right: -1.25rem; /* the chevron sits over the padding */
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    font-size: 1rem;
+    cursor: pointer;
+    outline: none;
+  }
+  .near__ruler {
+    position: absolute;
+    visibility: hidden;
+    white-space: pre;
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  .near__place select option {
+    background: var(--color-background);
+    color: var(--color-text);
+  }
+  .near__chevron {
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    pointer-events: none;
+  }
+  .near[aria-busy="true"] .near__stage {
+    opacity: 0.5;
+    transition: opacity 0.2s ease;
+  }
+  .near__status {
+    margin: var(--space-2) 0 0;
+    min-height: 1.25em;
+    color: var(--color-text-muted);
+    font-size: var(--type-small);
+    text-align: center;
+  }
+  .near__status:empty {
+    min-height: 0;
+  }
+
+  /* The stage: arrow, row, arrow. The row is exactly as wide as the whole cards it shows (--n):
+     the centre card at full size plus (n − 1) / 2 cards each side at 80% (the script's MIN_SCALE),
+     so at rest no card is cut off at the ends: width = (n − 0.2) × card. */
+  .near__stage {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: auto auto auto;
+    justify-content: center;
+    align-items: start;
+    column-gap: var(--space-3);
+    margin-top: var(--space-3);
+    --arrows: calc(2 * 2.75rem + 2 * var(--space-3));
+    --n: 1;
+    --card-w: min(18rem, calc(100cqw - var(--arrows)));
+    --row-w: var(--card-w);
+  }
+  @container (min-width: 44rem) {
+    .near__track {
+      --n: 3;
+      --card-w: min(18rem, calc((100cqw - var(--arrows)) / 2.8));
+      --row-w: calc(var(--card-w) * 2.8);
+    }
+  }
+  @container (min-width: 60rem) {
+    .near__track {
+      --n: 5;
+      --card-w: min(19rem, calc((100cqw - var(--arrows)) / 4.8));
+      --row-w: calc(var(--card-w) * 4.8);
+    }
+  }
+  /* Laptop and up: the row runs wider than the page container (up to 84rem, keeping --space-5
+     from the screen's edges, as the hero does), so the cards can be bigger. */
+  @media (min-width: 60rem) {
+    .near__stage {
+      margin-inline: min(0px, max(calc(50% - 50vw + var(--space-5)), calc(50% - 42rem)));
+    }
+  }
+
+  /* Position bar, centred under the row: a short thin track that fills as the centre bird moves
+     down the list, and "3 / 12". */
+  .near__progress {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    /* Pulled up into the row's shadow room (2.5rem), so it sits about 1.75rem under the centre card. */
+    margin: -0.75rem auto 0;
+  }
+  .near__progress-bar {
+    width: 3.5rem;
+    height: 2px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--color-text) 16%, transparent);
+    overflow: hidden;
+  }
+  .near__progress-fill {
+    display: block;
+    height: 100%;
+    background: var(--color-accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.45s ease;
+  }
+  .near__progress-text {
+    min-width: 3.5em; /* so the bar doesn't shift as the numbers change */
+    white-space: nowrap;
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .near__progress-fill {
+      transition: none;
+    }
+  }
+  .near__progress[hidden],
+  .near__stage[hidden] {
+    display: none;
+  }
+  /* The arrows sit level with the middle of the photos. */
+  .near__arrow {
+    margin-top: calc(var(--space-3) + var(--card-w) / 2 - 1.375rem);
+  }
+  @container (min-width: 44rem) {
+    .near__arrow {
+      margin-top: calc(var(--space-3) + min(18rem, calc((100cqw - var(--arrows)) / 2.8)) / 2 - 1.375rem);
+    }
+  }
+  @container (min-width: 60rem) {
+    .near__arrow {
+      margin-top: calc(var(--space-3) + min(19rem, calc((100cqw - var(--arrows)) / 4.8)) / 2 - 1.375rem);
+    }
+  }
+  /* Without script the row scrolls by hand; with it, the script moves the row. */
+  .near__track {
+    position: relative; /* the cards' offsetLeft is measured from here */
+    display: flex;
+    width: var(--row-w);
+    overflow-x: auto;
+  }
+  .near__track.is-live {
+    overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+    cursor: grab;
+  }
+  .near__track.is-live:active {
+    cursor: grabbing;
+  }
+  .near__strip {
+    list-style: none;
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: var(--gap);
+    margin: 0;
+    padding: var(--space-3) var(--gap) 2.5rem 0; /* room for the centre card's shadow */
+    will-change: transform;
+  }
+  /* Scaled-down cards leave room around themselves, so the live row needs no gap of its own. */
+  .near__track.is-live .near__strip {
+    gap: 0;
+    padding-right: 0;
+  }
+  .near__track:not(.is-live) .near__strip[aria-hidden] {
+    display: none;
+  }
+  .near__card {
+    flex: none;
+    width: var(--card-w);
+    /* Scale about the middle of the photo, so every photo stays on one line and the centre card's
+       details open downwards. */
+    transform-origin: 50% calc(var(--card-w) / 2);
+  }
+  /* Room for the centre card's details, so nothing below moves. */
+  .near__track.is-live {
+    min-height: calc(var(--card-w) + var(--details-h) + var(--space-3) + 2.5rem);
+  }
+  .near__card.is-active {
+    z-index: 1;
+  }
+
+  /* The container: the button's chamfer, drawn as an edge layer and an inset fill layer so the
+     outline keeps one width along the diagonals. */
+  .near__frame {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    padding: var(--frame-border); /* the photo meets the edge */
+    transition: filter 0.4s ease;
+    color: var(--color-text);
+    text-decoration: none;
+  }
+  .near__frame::before,
+  .near__frame::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  }
+  .near__frame::before {
+    --c: var(--frame-cut);
+    inset: 0;
+    background: var(--frame-edge);
+  }
+  /* While a bird pauses in the centre, yellow fills its white border (the ring, drawn by the script). */
+  .near__frame::after {
+    --c: calc(var(--frame-cut) - var(--frame-border) * 0.586);
+    inset: var(--frame-border);
+    background: var(--frame-fill);
+  }
+  /* The shadow only where neighbours show: with one card the row's edge would cut it square. */
+  @container (min-width: 44rem) {
+    .near__card.is-active .near__frame {
+      filter: drop-shadow(0 14px 22px color-mix(in srgb, var(--color-shadow) 28%, transparent));
+    }
+  }
+  /* The photo fills the container and takes its cuts: both on a side card (the photo is the whole
+     card), only the top-left on the centre card, where the details area sits under it. */
+  .near__photo {
+    --c: calc(var(--frame-cut) - var(--frame-border) * 0.586);
+    --br: var(--c);
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: var(--color-surface-hover);
+    clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--br)), calc(100% - var(--br)) 100%, 0 100%, 0 var(--c));
+    transition: clip-path 0.25s ease;
+  }
+  .near__card--more .near__photo {
+    height: calc(var(--card-w) - 2 * var(--frame-border)); /* a fixed height, so it can slide to the tall one */
+    aspect-ratio: auto;
+    transition:
+      clip-path 0.25s ease,
+      height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .near__card.is-active .near__photo,
+  .near__track:not(.is-live) .near__photo {
+    clip-path: polygon(var(--c) 0, 100% 0, 100% 100%, 100% 100%, 0 100%, 0 var(--c));
+  }
+  /* "See full details" has no details: in the centre its box fills the same tall container, with
+     both cuts. */
+  .near__card--more.is-active .near__photo {
+    aspect-ratio: auto;
+    height: calc(var(--card-w) - 2 * var(--frame-border) + var(--details-h));
+    clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--br)), calc(100% - var(--br)) 100%, 0 100%, 0 var(--c));
+  }
+  .near__ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    transition: opacity 0.8s ease;
+  }
+  .near__ring polygon {
+    fill: none;
+    stroke: var(--color-accent); /* the brand yellow */
+    stroke-width: var(--frame-border);
+    stroke-linejoin: miter;
+  }
+  .near__photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .near__nophoto {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    color: var(--color-text-muted);
+    font-size: var(--type-small);
+  }
+
+  /* Under the photo, on the centre card only: name, district count, status, in an area of fixed
+     height. The text shows once the row comes to rest; a small loader holds its place while it moves. */
+  .near__more {
+    position: relative;
+    display: grid;
+    height: 0;
+    overflow: hidden;
+    transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1); /* slides down on the new centre card as the old one's slides up */
+  }
+  .near__card.is-active .near__more {
+    height: var(--details-h);
+  }
+  .near__track:not(.is-live) .near__more {
+    height: auto;
+  }
+  /* Status, name (one line) and district count, left-aligned; the area is just tall enough for them. */
+  .near__caption {
+    box-sizing: border-box;
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    height: var(--details-h);
+    padding: 0.625rem 1rem;
+    text-align: left;
+    opacity: 0;
+    transform: translateY(4px);
+    transition:
+      opacity 0.25s ease,
+      transform 0.25s ease;
+  }
+  .near__track:not(.is-live) .near__caption,
+  .near__card.is-open .near__caption {
+    opacity: 1;
+    transform: none;
+    transition-delay: 0.05s;
+  }
+  .near__loader {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+  }
+  .near__card.is-active:not(.is-open) .near__loader {
+    opacity: 1;
+  }
+  .near__loader i {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--color-accent);
+    animation: near-dot 0.9s ease-in-out infinite;
+  }
+  .near__loader i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .near__loader i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  @keyframes near-dot {
+    0%,
+    80%,
+    100% {
+      opacity: 0.3;
+      transform: scale(0.75);
+    }
+    40% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  /* One line, so the details keep their fixed height; a long name ends in "…" (full name in its tooltip). */
+  .near__name {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 600;
+    font-size: 1.0625rem;
+    line-height: 1.25;
+  }
+  .near__foot {
+    display: flex;
+    padding-top: 0.25rem;
+  }
+  .near__card.is-active .near__frame:hover .near__name {
+    text-decoration: underline;
+  }
+  .near__count {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: var(--type-small);
+    font-weight: 600;
+  }
+  .near__count svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    color: var(--color-brand);
+  }
+  .near__status-tag {
+    margin-bottom: 0.25rem;
+    color: var(--color-text-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  /* The last card: "See full details", in the photo's place. */
+  .near__more-box {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0.5rem;
+    padding: var(--space-3);
+    background: var(--color-surface-hover);
+    text-align: center;
+  }
+  .near__more-icon {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 999px;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-size: 1.375rem;
+    transition: transform 0.3s ease;
+  }
+  .near__card--more .near__frame:hover .near__more-icon {
+    transform: translateX(4px);
+  }
+  .near__more-title {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    line-height: 1.1;
+  }
+  .near__more-text {
+    color: var(--color-text-muted);
+    font-size: var(--type-small);
+  }
+
+  /* Plain arrows: a thick chevron in ink, no circle or edge; yellow on hover. */
+  .near__arrow {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    cursor: pointer;
+    transition: color var(--cbtn-speed) ease;
+  }
+  .near__arrow svg {
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+  }
+  .near__arrow:hover {
+    color: var(--color-accent);
+  }
+  .near a:focus-visible,
+  .near button:not(.cbtn):focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+</style>
+<style is:global>
+  @media (prefers-reduced-motion: reduce) {
+    .near__caption,
+    .near__loader,
+    .near__more,
+    .near__photo {
+      transition: none;
+    }
+    .near__loader i {
+      animation: none;
+      opacity: 0.6;
+    }
+  }
+</style>

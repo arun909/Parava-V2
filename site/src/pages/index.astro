@@ -1,15 +1,131 @@
 ---
-import PageHeader from "../components/PageHeader.astro";
-import Placeholder from "../components/Placeholder.astro";
+import ChamferButton from "../components/ChamferButton.astro";
+import HeroMap from "../components/HeroMap.astro";
+import HeroTitle from "../components/HeroTitle.astro";
+import IndiaMap from "../components/IndiaMap.astro";
+import NearYou from "../components/NearYou.astro";
+import WhoWeAre from "../components/WhoWeAre.astro";
 import Base from "../layouts/Base.astro";
+import { heroSlides } from "../lib/hero-map-data";
+import { projectIndia } from "../lib/india-projection";
+
+// The world map (and its route, pulse and zoom animations) is switched off for now.
+// Set to true to bring it back.
+const showMap = false;
+
+// The hero's map slides, shown one at a time and changing on their own; each runs for its
+// `seconds`. A slide without data is left out.
+//  1. This week: visiting migrants reported in each district over the last 7 days.
+//  2. Most widespread: this week's most widely reported visitor, and where.
+
+const week = heroSlides(projectIndia);
+const widespread = week?.widespread ?? null;
+
+const slides = [
+  week && { key: "week", label: "This week", seconds: 7 },
+  widespread && { key: "widespread", label: "Most widespread", seconds: 7 },
+].filter((s): s is { key: string; label: string; seconds: number } => !!s);
+---
 ---
 
 <Base title="Parava">
-  <PageHeader title="What can I see near me this week?" lede="A birding companion for India." />
-  <Placeholder label="Location picker" note="GPS once, or pick a place. Island." />
-  <Placeholder
-    label="Near-me list"
-    note="Likely species ranked by likelihood; marks arrivals, peaks and departures."
-  />
-  <Placeholder label="Coming up in 30 days" note="Forecast arrivals and departures for a saved place." />
+  <section class="hero">
+    {
+      showMap ? (
+        <HeroMap fit />
+      ) : (
+        <div class="hero__maps" data-map-carousel>
+          <div class="hero__slides">
+            {slides.map(({ key, label, seconds }, i) => (
+              <div
+                class="hero__slide"
+                data-seconds={seconds}
+                id={`hero-map-${key}`}
+                data-active={i === 0 ? "" : undefined}
+                aria-roledescription="slide"
+                aria-label={label}
+              >
+                {key === "week" && week && (
+                  <>
+                    <IndiaMap
+                      label={`Map of India's districts, each shaded by the number of visiting migrant species reported there in the last ${week.days} days; the top three are highlighted with their counts.`}
+                      areas={week.areas}
+                      badges={week.badges}
+                    />
+                  </>
+                )}
+                {key === "widespread" && widespread && (
+                  <>
+                    <IndiaMap
+                      label={`Map of India with the ${widespread.nDistricts} districts that reported the ${widespread.name} in the last ${week!.days} days.`}
+                      areas={widespread.areas}
+                    />
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )
+    }
+    <div class="hero__content">
+      <HeroTitle />
+      <p class="hero__lede">
+        See where India's migratory birds are today, and when they'll pass near you.
+      </p>
+      <div class="hero__actions cbtn-group">
+        <ChamferButton href="/migration/">Open the live map</ChamferButton>
+        <ChamferButton variant="outline" href="/species/">Browse species</ChamferButton>
+      </div>
+    </div>
+  </section>
+
+  <NearYou />
+  <WhoWeAre />
 </Base>
+
+<script>
+  // Map slideshow: each map shows for its data-seconds, then the next one fades in.
+  // Hovering or focusing the maps pauses it; with reduced motion it stays on the first map.
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  for (const root of document.querySelectorAll<HTMLElement>("[data-map-carousel]")) {
+    const slides = [...root.querySelectorAll<HTMLElement>(".hero__slide")];
+    if (slides.length < 2 || reduce) continue;
+    let current = 0;
+    let paused = false;
+    let left = 0; // ms still to run on the current map
+    let started = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const secondsOf = (i: number) => (Number(slides[i].dataset.seconds) || 7) * 1000;
+    const run = (ms: number) => {
+      left = ms;
+      started = Date.now();
+      clearTimeout(timer);
+      if (!paused) timer = setTimeout(next, ms);
+    };
+    const next = () => {
+      slides[current].removeAttribute("data-active");
+      current = (current + 1) % slides.length;
+      slides[current].setAttribute("data-active", "");
+      run(secondsOf(current));
+    };
+    const pause = () => {
+      if (paused) return;
+      paused = true;
+      clearTimeout(timer);
+      left = Math.max(0, left - (Date.now() - started));
+    };
+    const resume = () => {
+      if (!paused || root.matches(":hover, :focus-within")) return;
+      paused = false;
+      run(left);
+    };
+
+    root.addEventListener("mouseenter", pause);
+    root.addEventListener("mouseleave", resume);
+    root.addEventListener("focusin", pause);
+    root.addEventListener("focusout", () => setTimeout(resume));
+    run(secondsOf(0));
+  }
+</script>

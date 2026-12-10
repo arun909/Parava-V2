@@ -1,30 +1,80 @@
 ---
-import { footerNav } from "../lib/nav";
+/**
+ * Site footer: the wordmark and a one-line description, the site's sections, the data
+ * attribution (the eBird and photo licences require it) and the date the data was last
+ * refreshed (PRD: every page shows it).
+ *
+ * Like the "Who we are" FAQ, the data credits name only eBird and AVONET until the SoIB and
+ * Indian Birds checklist reuse terms are confirmed (PRD open questions). Each photo is
+ * credited on its own species page; this only names the sources.
+ */
+import { sightingsUpdated } from "../lib/near-data";
+import { primaryNav } from "../lib/nav";
 
 interface Props {
-  /** Date the page's data was last refreshed (PRD: every page shows it). */
+  /** Date the page's data was last refreshed. Defaults to when sightings were last fetched. */
   refreshed?: string;
 }
 
-const { refreshed } = Astro.props;
+const refreshed = Astro.props.refreshed ?? sightingsUpdated();
+const year = new Date().getFullYear();
+
+const aboutLinks = [
+  { href: "/about/#method", label: "How it works" },
+  { href: "/about/#sources", label: "Data sources" },
+  { href: "/about/#ethics", label: "Birding ethics" },
+];
 ---
 
-<footer class="site-footer">
+<footer class="site-footer theme-dark">
   <div class="container site-footer__inner">
-    <nav aria-label="Footer">
-      <ul class="site-footer__links">
-        {
-          footerNav.map((item) => (
-            <li>
-              <a href={item.href}>{item.label}</a>
-            </li>
-          ))
-        }
-      </ul>
+    <div class="site-footer__brand">
+      <a class="site-footer__wordmark" href="/">Parava</a>
+      <p>A free, non-commercial guide to India's migratory birds, built by birders.</p>
+    </div>
+
+    <nav class="site-footer__nav" aria-label="Footer">
+      <div>
+        <h2 class="site-footer__heading">Explore</h2>
+        <ul class="site-footer__links">
+          {
+            primaryNav.map((item) => (
+              <li>
+                <a href={item.href}>{item.label}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div>
+        <h2 class="site-footer__heading">About</h2>
+        <ul class="site-footer__links">
+          {
+            aboutLinks.map((item) => (
+              <li>
+                <a href={item.href}>{item.label}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
     </nav>
-    <p class="muted">
-      Data last refreshed: {refreshed ?? "—"}. Built on open data from GBIF, eBird, xeno-canto and
-      the State of India's Birds.
-    </p>
+
+    <div class="site-footer__credits">
+      <h2 class="site-footer__heading">Data</h2>
+      <p>
+        Sightings from checklists birders submit to
+        <a href="https://ebird.org/india" rel="noopener">eBird</a> (Cornell Lab of Ornithology).
+        Bird traits from <a href="https://doi.org/10.1111/ele.13898" rel="noopener">AVONET</a>.
+        Photos from Wikimedia Commons and iNaturalist, credited on each species page.
+      </p>
+      <p class="site-footer__refreshed">
+        Data last refreshed: {refreshed ? <time>{refreshed}</time> : "not yet"}
+      </p>
+    </div>
+  </div>
+
+  <div class="container site-footer__bottom">
+    <p>© {year} Parava · No ads, no paid features, no sign-up.</p>
   </div>
 </footer>

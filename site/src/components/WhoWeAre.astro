@@ -1,0 +1,66 @@
+---
+/**
+ * Home page: "Who we are". A short FAQ that says what Parava is (a guide to India's
+ * migrating birds), who makes it, where the data comes from and how it keeps birds safe.
+ * The update date is read at build time, so it follows each data refresh.
+ *
+ * The FAQ uses <details name="faq">: no JavaScript, and opening one question closes the others.
+ * Data sources name only eBird (AVONET is credited in the footer) until the SoIB and Indian Birds checklist reuse
+ * terms are confirmed (PRD open questions).
+ */
+import { sightingsUpdated } from "../lib/near-data";
+import ChamferButton from "./ChamferButton.astro";
+
+const updated = sightingsUpdated();
+
+// Answers are our own static text, so they're rendered as HTML for the links.
+// Plain words, migration first. Only describe what the site does today: no forecasts,
+// alerts or calls until they ship.
+const faq = [
+  {
+    q: "What is Parava?",
+    a: "Parava is your guide to India's migrating birds. Follow their journey on a live map, see where they've been spotted recently, and know when to look out for them near you.",
+  },
+  {
+    q: "Who makes Parava?",
+    a: "A small team of birdwatchers and tech people who love birds. We built Parava to make bird migration easy for anyone to follow.",
+  },
+  {
+    q: "Where does the information come from?",
+    a: `From sightings birders share on <a href="https://ebird.org/india" rel="noopener">eBird</a>. Photos come from iNaturalist and Wikimedia Commons.${
+      updated ? ` Sightings last updated ${updated}.` : ""
+    }`,
+  },
+  {
+    q: "Why can't I see exactly where some birds are?",
+    a: "Some birds can be harmed if too many people find them, such as owls at their roosts or birds of prey at their nests. For these birds we show only the district, never the exact spot.",
+  },
+  {
+    q: "Do I need an account?",
+    a: "No. If you let \"Near you\" use your location, your phone works out your state and Parava remembers only that state, on your device.",
+  },
+];
+---
+
+<section class="home-section home-section--who who" aria-labelledby="who-we-are">
+  <h2 id="who-we-are">
+    Who we are<svg class="who__qmark" viewBox="0 0 60 96" aria-hidden="true"
+      ><polygon class="who__qmark-hook" points="4,10 14,0 56,0 56,44 46,54 38,54 38,68 20,68 20,36 38,36 38,18 22,18 22,30 4,30"
+      /><rect class="who__qmark-dot" x="20" y="78" width="18" height="18" /></svg
+    ><span class="visually-hidden">?</span>
+  </h2>
+  <div class="faq">
+    {
+      faq.map((item) => (
+        <details class="faq__item" name="faq">
+          <summary class="faq__q">{item.q}</summary>
+          <div class="faq__a" set:html={item.a} />
+        </details>
+      ))
+    }
+  </div>
+
+  <div class="who__more">
+    <ChamferButton variant="outline" href="/about/">About Parava</ChamferButton>
+  </div>
+</section>

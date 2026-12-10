@@ -1,0 +1,32 @@
+---
+/**
+ * Hero: the four headline numbers as a compact row. Numbers are
+ * read at build time, so they follow each data refresh.
+ */
+import { siteStats } from "../lib/near-data";
+
+const stats = siteStats();
+const num = new Intl.NumberFormat("en-IN");
+
+const figures = [
+  { value: stats.species, label: "species" },
+  { value: stats.migrants, label: "migrants" },
+  { value: stats.districts, label: "districts" },
+  { value: stats.hotspots, label: "hotspots" },
+].filter((f) => f.value > 0);
+---
+
+<div class="hero-stats">
+  {
+    figures.length > 0 && (
+      <ul class="hero-stats__list">
+        {figures.map((f) => (
+          <li>
+            <span class="hero-stats__value">{num.format(f.value)}</span>
+            <span class="hero-stats__label">{f.label}</span>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</div>

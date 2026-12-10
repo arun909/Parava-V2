@@ -1,0 +1,83 @@
+---
+/**
+ * India for the hero's map slides: one inline SVG drawn at build time (no map library).
+ *
+ *  - The outer boundary and the lines between states (Survey of India, via
+ *    pipeline/src/db/export-outline.ts), islands included. No labels.
+ *  - Optionally, areas: districts shaded by level (0–4), the top ones (rank 1–3) in the marker
+ *    colour. The state lines are then drawn on top, stronger, so each state still reads. And
+ *    badges: small labels, such as a district's count, which pop in once the areas are in.
+ *
+ * Points come in the units of lib/india-projection.ts. With reduced motion nothing moves:
+ * every area and badge is simply there.
+ */
+import type { Area, Badge } from "../lib/hero-map-data";
+import { indiaHeight as h, indiaPath, indiaWidth as w, statesPath } from "../lib/india-projection";
+
+interface Props {
+  /** What the map shows, for screen readers. */
+  label: string;
+  areas?: Area[];
+  badges?: Badge[];
+}
+const { label, areas = [], badges = [] } = Astro.props;
+
+const r = (n: number) => Math.round(n * 10) / 10;
+
+// Badges pop in after the areas have faded in. A badge is a pill sized to its text, set off
+// from its point by a short leader line (outwards, towards the nearer side of the map), so
+// the district it labels stays visible.
+const BADGE_AT = 0.7;
+const badgeW = (text: string) => 6 + text.length * 6;
+const offset = (x: number): [number, number] => [x < w * 0.55 ? -20 : 20, -14];
+---
+
+<figure class="india-map">
+  <svg viewBox={`0 0 ${r(w)} ${r(h)}`} role="img" aria-label={label}>
+    <path class="india-map__land" d={indiaPath}></path>
+    {areas.length === 0 && <path class="india-map__states" d={statesPath}></path>}
+
+    {
+      areas.length > 0 && (
+        <>
+          <g class="india-map__areas" aria-hidden="true">
+            {/* The top districts last, so their edges sit above their neighbours'. */}
+            {[...areas].reverse().map((a) => (
+              <path
+                class:list={[
+                  "india-map__area",
+                  `india-map__area--${a.level}`,
+                  { "india-map__area--top": a.rank > 0 },
+                ]}
+                d={a.d}
+              ></path>
+            ))}
+          </g>
+          {/* State lines and India's edge on top, so each state stands out. */}
+          <path class="india-map__states india-map__states--strong" d={statesPath}></path>
+          <path class="india-map__edge" d={indiaPath}></path>
+        </>
+      )
+    }
+
+    {
+      badges.length > 0 && (
+        <g class="india-map__badges" aria-hidden="true">
+          {badges.map((b, i) => (
+            <g transform={`translate(${b.x} ${b.y})`}>
+              <g class="india-map__badge" style={`--d: ${(BADGE_AT + i * 0.15).toFixed(2)}s`}>
+                <line x2={offset(b.x)[0]} y2={offset(b.x)[1]}></line>
+                <circle r="1.8"></circle>
+                <g transform={`translate(${offset(b.x).join(" ")})`}>
+                  <rect x={-badgeW(b.text) / 2} y="-6.5" width={badgeW(b.text)} height="13" rx="6.5"></rect>
+                  <text dy="0.35em">{b.text}</text>
+                </g>
+              </g>
+            </g>
+          ))}
+        </g>
+      )
+    }
+
+  </svg>
+</figure>

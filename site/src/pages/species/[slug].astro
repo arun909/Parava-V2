@@ -3,6 +3,7 @@ import { LOOKUP_SCHEME as S, type SpeciesSummary, type Trend } from "@parava/sha
 import Facts from "../../components/Facts.astro";
 import PageHeader from "../../components/PageHeader.astro";
 import Placeholder from "../../components/Placeholder.astro";
+import SpeciesPhoto from "../../components/SpeciesPhoto.astro";
 import Base from "../../layouts/Base.astro";
 import { label, speciesDetail, speciesIndex } from "../../lib/data";
 
@@ -40,7 +41,13 @@ const regional = sp.assessments.filter((a) => a.scope !== "IN");
     </p>
   </PageHeader>
 
-  <Placeholder label="Photo" note="With credit and licence. From content DB (media)." />
+  {
+    sp.photo ? (
+      <SpeciesPhoto photo={sp.photo} alt={`${sp.enName} (${sp.sciName})`} />
+    ) : (
+      <p class="muted">No photo yet.</p>
+    )
+  }
   <Placeholder label="Call" note="xeno-canto recording, with playback ethics note." />
   <Placeholder label="Seasonality" note="52-week presence by state. From derived DB." />
 
