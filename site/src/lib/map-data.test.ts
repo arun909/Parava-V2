@@ -127,6 +127,16 @@ describe("migration routes", () => {
     expect(legs.features.map((f) => f.properties.current)).toEqual([false, true, false]);
   });
 
+  test("a leg across months with no centre is dashed", () => {
+    const legs = routeLegs([rp(1, 80, 20), rp(2, 81, 21), rp(5, 85, 30)], 1);
+    expect(legs.features.map((f) => [f.properties.from, f.properties.to])).toEqual([
+      [1, 2],
+      [2, 5],
+      [5, 1],
+    ]);
+    expect(legs.features.map((f) => f.properties.thin)).toEqual([false, true, true]);
+  });
+
   test("one point is not a route", () => {
     expect(routeLegs([rp(1, 80, 20)], 1).features).toHaveLength(0);
   });

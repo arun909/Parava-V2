@@ -35,7 +35,6 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { onMount } from "svelte";
 import {
-  DAY_CHOICES,
   escapeHtml,
   filterSightings,
   formatLatLon,
@@ -485,7 +484,9 @@ onMount(() => {
   map.addControl(new NavigationControl({ showCompass: false }), "top-right");
   map.addControl(new ScaleControl({}), "bottom-left");
 
-  map.on("load", () => {
+  // Set up as soon as the style is read, not on "load": that waits for every tile, and one
+  // slow or stalled tile server (the hill shading) would leave the map without our layers.
+  map.once("style.load", () => {
     if (!map) return;
     // The basemap's borders don't follow India's official boundaries; hide them until we
     // draw official state and district boundaries ourselves.
@@ -560,13 +561,6 @@ function onSpeciesChange() {
 
 <div class="sm">
   <form class="sm-controls" onsubmit={(e) => e.preventDefault()}>
-    <fieldset class="sm-layer">
-      <legend class="visually-hidden">View</legend>
-      <label><input type="radio" name="layer" value="migration" checked={q.layer === "migration"} onchange={() => set({ layer: "migration" })} /> Migration</label>
-      <label><input type="radio" name="layer" value="recent" checked={q.layer === "recent"} onchange={() => set({ layer: "recent" })} /> Recent sightings</label>
-      <label><input type="radio" name="layer" value="hotspots" checked={q.layer === "hotspots"} onchange={() => set({ layer: "hotspots" })} /> Hotspots</label>
-    </fieldset>
-
     {#if q.layer !== "migration"}
     <label>
       State
@@ -602,132 +596,16 @@ function onSpeciesChange() {
         {/if}
       </datalist>
     {/if}
-
-    {#if q.layer === "recent"}
-
-      <label>
-        In the last
-        <select value={q.days} onchange={(e) => set({ days: Number(e.currentTarget.value) })}>
-          {#each DAY_CHOICES as d (d)}
-            <option value={d}>{d} days</option>
-          {/each}
-        </select>
-      </label>
-    {/if}
   </form>
 
   <div class="sm-body">
     <div class="sm-map" bind:this={container} aria-label="Map" role="region">
       {#if noWebgl}
         <p class="sm-nomap">
-          This browser can't draw the map (it needs WebGL). Everything is still in the list.
+          This browser can't draw the map (it needs WebGL).
         </p>
       {/if}
     </div>
-
-    <aside class="sm-list" aria-live="polite">
-      {#if loading}
-        <p class="muted">Loading…</p>
-      {:else if notice}
-        <p class="muted">{notice}</p>
-      {:else if q.layer === "migration"}
-        {#if q.species && route.length}
-          {@const here = route.find((p) => p.month === nowMonth)}
-          <p class="sm-summary">
-            <strong>{speciesName(q.species)}</strong>: where the centre of its range sits each month
-            ({routeFile?.population}).
-            {#if here}This month ({MONTH_SHORT[nowMonth - 1]}) it is near {formatLatLon(here.lat, here.lon)}.{/if}
-            <a href={`/species/${q.species}/`}>Species page</a> ·
-            <a href={`?layer=recent&species=${q.species}`}>Recent sightings</a>
-          </p>
-          <ol class="sm-items">
-            {#each route as p (p.month)}
-              <li>
-                <button type="button" class:sm-now={p.month === nowMonth} onclick={() => (map?.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 4) }), openRoutePoint(p))}>
-                  <span class="sm-name">{MONTH_SHORT[p.month - 1]}</span>
-                  {#if p.thin}<span class="tag">Few records</span>{/if}
-                  <span class="muted">{formatLatLon(p.lat, p.lon)} · {p.nRecords.toLocaleString("en-IN")} records</span>
-                </button>
-              </li>
-            {/each}
-          </ol>
-        {:else}
-          <p class="sm-summary">
-            {#if q.species}
-              No route yet for <strong>{speciesName(q.species)}</strong>.
-            {/if}
-            Routes are drawn for {routeIndex.length} migrants so far. Pick one:
-          </p>
-          <ol class="sm-items">
-            {#each routeIndex as r (r.code)}
-              <li>
-                <button type="button" onclick={() => set({ species: r.code })}>
-                  <span class="sm-name">{speciesName(r.code)}</span>
-                  <span class="muted">{r.population}</span>
-                </button>
-              </li>
-            {/each}
-          </ol>
-        {/if}
-        <p class="muted sm-source">
-          Each dot is the centre of the species' range that month: GBIF records from all years,
-          weighted against how much birding each area gets. It is an average place, not a track:
-          when birds are split between two areas the centre can fall between them, even over the
-          sea. Dashed legs and hollow dots rest on few records.
-        </p>
-      {:else if q.layer === "recent"}
-        <p class="sm-summary">
-          {#if q.species}
-            <strong>{speciesName(q.species)}</strong>:
-            {filtered.length} report{filtered.length === 1 ? "" : "s"} at {groups.length} place{groups.length === 1 ? "" : "s"}
-            {stateName ? `in ${stateName}` : "in India"}, last {q.days} days.
-            <a href={`/species/${q.species}/`}>Species page</a>
-          {:else if q.state}
-            {filtered.length} recent reports of {new Set(filtered.map((s) => s.code)).size} species in {stateName}, last {q.days} days.
-          {:else}
-            {filtered.length} notable reports across India, last {Math.min(q.days, 14)} days. Pick a state or species for everything.
-          {/if}
-        </p>
-        <ol class="sm-items">
-          {#each filtered.slice(0, LIST_MAX) as s (s.subId + s.code)}
-            {@const g = groups.find((x) => x.locId === s.locId)}
-            <li>
-              <button type="button" onclick={() => g && (flyTo(g.lon, g.lat), openLocation(g))}>
-                <span class="sm-name">{speciesName(s.code)}</span>
-                {#if s.notable}<span class="tag">{s.unconfirmed ? "Unconfirmed" : "Notable"}</span>{/if}
-                <span class="muted">{placeLabel(s)} · {formatWhen(s.at)}</span>
-              </button>
-            </li>
-          {/each}
-        </ol>
-        {#if filtered.length > LIST_MAX}
-          <p class="muted">Showing the newest {LIST_MAX}. Zoom the map to see the rest.</p>
-        {/if}
-        {#if filtered.length === 0}
-          <p class="muted">Nothing reported in this window.</p>
-        {/if}
-      {:else if !q.state}
-        <p class="sm-summary">Pick a state (or tap one on the map) to see its eBird hotspots.</p>
-      {:else}
-        <p class="sm-summary">{hotspots.length} eBird hotspots in {stateName}, most species first.</p>
-        <ol class="sm-items">
-          {#each hotspots.slice(0, LIST_MAX) as h (h.id)}
-            <li>
-              <button type="button" onclick={() => (flyTo(h.lon, h.lat), openHotspot(h))}>
-                <span class="sm-name">{h.name}</span>
-                <span class="muted">{h.nSpecies} species · {districtNames.get(h.district) ?? h.district}</span>
-              </button>
-            </li>
-          {/each}
-        </ol>
-      {/if}
-      {#if places?.recentFetchedAt && q.layer === "recent"}
-        <p class="muted sm-source">
-          eBird reports, fetched {new Date(places.recentFetchedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}.
-          Each district shows the latest report of each species. Sensitive species are withheld by eBird.
-        </p>
-      {/if}
-    </aside>
   </div>
 </div>
 
@@ -745,50 +623,6 @@ function onSpeciesChange() {
     font-size: 0.875rem;
     gap: var(--space-1);
   }
-  /* View switch: radios drawn as a segmented control */
-  .sm-layer {
-    display: flex;
-    flex-wrap: wrap;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    background: var(--color-surface);
-    padding: 0;
-    margin: 0;
-    overflow: hidden;
-  }
-  .sm-layer label {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-1);
-    font-size: 0.95rem;
-    padding: var(--space-2) var(--space-3);
-    cursor: pointer;
-  }
-  .sm-layer label + label {
-    border-left: 1px solid var(--color-border);
-  }
-  .sm-layer input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .sm-layer label:has(input:checked) {
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-    font-weight: 600;
-  }
-  .sm-layer label:has(input:focus-visible) {
-    outline: 2px solid var(--color-focus);
-    outline-offset: -4px;
-  }
-  .sm-now {
-    border-left: 3px solid var(--color-map-route) !important;
-  }
-  .sm-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 22rem;
-    gap: var(--space-3);
-  }
   .sm-map {
     height: 70vh;
     min-height: 24rem;
@@ -800,53 +634,9 @@ function onSpeciesChange() {
     padding: var(--space-4);
     color: var(--color-text-muted);
   }
-  .sm-list {
-    height: 70vh;
-    min-height: 24rem;
-    overflow-y: auto;
-    font-size: 0.9rem;
-  }
-  .sm-summary {
-    margin-top: 0;
-  }
-  .sm-items {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-  .sm-items button {
-    all: unset;
-    box-sizing: border-box;
-    display: block;
-    width: 100%;
-    padding: var(--space-2);
-    border-bottom: 1px solid var(--color-border);
-    cursor: pointer;
-  }
-  .sm-items button:hover,
-  .sm-items button:focus-visible {
-    background: var(--color-surface);
-    outline: 2px solid var(--color-focus);
-    outline-offset: -2px;
-  }
-  .sm-name {
-    font-weight: 600;
-  }
-  .sm-items .muted {
-    display: block;
-  }
-  .sm-source {
-    font-size: 0.8rem;
-  }
   @media (max-width: 48rem) {
-    .sm-body {
-      grid-template-columns: 1fr;
-    }
     .sm-map {
       height: 60vh;
-    }
-    .sm-list {
-      height: auto;
     }
   }
   /* Popups are added outside this component */

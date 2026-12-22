@@ -196,7 +196,8 @@ export interface LineCollection {
 /**
  * One leg per month to the next, round the year (December back to January), so each leg can
  * be styled on its own: dashed when either end is thin, bold for the leg under way now.
- * Months with no centre are skipped; the leg joins the months either side.
+ * Months with no centre are skipped; the leg joins the months either side and is dashed too,
+ * since nobody knows where the birds were in between.
  */
 export function routeLegs(points: RoutePoint[], nowMonth: number): LineCollection {
   const ps = [...points].sort((a, b) => a.month - b.month);
@@ -212,7 +213,7 @@ export function routeLegs(points: RoutePoint[], nowMonth: number): LineCollectio
       properties: {
         from: a.month,
         to: b.month,
-        thin: a.thin || b.thin,
+        thin: a.thin || b.thin || (b.month - a.month + 12) % 12 !== 1,
         current: a.month === nowMonth,
       },
     });

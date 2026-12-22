@@ -1,14 +1,26 @@
 ---
-import PageHeader from "../components/PageHeader.astro";
-import SightingsMap from "../islands/SightingsMap.svelte";
+import MigrationMap from "../islands/MigrationMap.svelte";
 import Base from "../layouts/Base.astro";
+import { inIndiaMonths, KIND_LABEL, monthRuns } from "../lib/migration";
+import { migrantBirds, migrationPlaces } from "../lib/migration-data";
+
+const birds = migrantBirds();
+const places = migrationPlaces(birds);
 ---
 
-<Base title="Migration" description="Bird migration, recent sightings and hotspots across India.">
-  <PageHeader
-    title="Migration"
-    lede="Where birds are arriving, peaking and leaving across India, with recent sightings and hotspots."
-  />
-  <SightingsMap client:only="svelte" />
-  <noscript><p>The map needs JavaScript. Species pages work without it.</p></noscript>
+<Base title="Migration" description="Where migrant birds are across India, month by month." footer={false} darkHeader>
+  <h1 class="visually-hidden">Migration</h1>
+  {birds.length > 0 ? (
+    <MigrationMap client:only="svelte" birds={birds} places={places} />
+  ) : (
+    <p>No migration routes exported yet. Run routes:build, then db:export-site.</p>
+  )}
+  <noscript>
+    <p>The map needs JavaScript. These birds have a route:</p>
+    <ul>
+      {birds.map((b) => (
+        <li><a href={`/species/${b.code}/`}>{b.name}</a>: {KIND_LABEL[b.kind]}, in India {monthRuns(inIndiaMonths(b)) || "rarely"}</li>
+      ))}
+    </ul>
+  </noscript>
 </Base>
