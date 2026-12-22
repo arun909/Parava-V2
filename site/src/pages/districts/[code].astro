@@ -1,0 +1,403 @@
+---
+/**
+ * A district's birds, from its published eBird calendar (public/data/ebd/districts/{code}.json):
+ * what to see in a chosen month, the month-by-month species calendar, residents and visitors by
+ * month, and how well the district is birded. Districts without a file have no page.
+ */
+import { COVERAGE_RULES, DM_RULES, type DmDistrictSpecies, pct } from "@parava/shared";
+import PageHeader from "../../components/PageHeader.astro";
+import Base from "../../layouts/Base.astro";
+import {
+  districtNames,
+  ebdDistrict,
+  ebdDistricts,
+  indiaStates,
+  speciesIndex,
+} from "../../lib/data";
+import { districtCoverage } from "../../lib/district-coverage";
+import { stampWords } from "../../lib/ebd-words";
+import { MONTHS } from "../../lib/weeks";
+
+export function getStaticPaths() {
+  return ebdDistricts().map((d) => ({ params: { code: d.code } }));
+}
+
+const { code } = Astro.params;
+const data = ebdDistrict(code);
+if (!data) throw new Error(`districts/index.json lists ${code} but it has no file`);
+
+const name = districtNames().get(code) ?? code;
+const state = indiaStates().find((s) => code.startsWith(`${s.code}-`))?.name ?? "";
+const MONTH_NAMES =
+  "January February March April May June July August September October November December".split(
+    " ",
+  );
+const num = (n: number) => n.toLocaleString("en-IN");
+const source = `eBird Basic Dataset, ${data.years.join("–")}, Cornell Lab of Ornithology.`;
+
+// The file lists species by their share of outings in their best months, highest first
+const bird = new Map(speciesIndex().map((s) => [s.id, s]));
+const species = data.species.flatMap((s) => {
+  const b = bird.get(s.taxonId);
+  return b ? [{ ...s, slug: b.slug, name: b.enName }] : [];
+});
+const nResident = species.filter((s) => s.local === "resident").length;
+const nVisitor = species.length - nResident;
+
+/** Birds listed for each month under visitors and under residents. */
+const TOP = 12;
+const top = (m: number, local: DmDistrictSpecies["local"]) =>
+  species
+    .filter((s) => s.local === local && s.best.includes(m))
+    .sort((a, b) => (b.share[m - 1] ?? 0) - (a.share[m - 1] ?? 0))
+    .slice(0, TOP);
+const months = data.months.map((m) => ({
+  ...m,
+  name: MONTH_NAMES[m.month - 1],
+  lists: [
+    { title: "Visitors in season", birds: top(m.month, "visitor") },
+    { title: "Residents at their best", birds: top(m.month, "resident") },
+  ],
+}));
+
+const BAND = { thin: "Thinly birded", fair: "Fairly birded", good: "Well birded" };
+const coverage = districtCoverage(data);
+const overall = coverage.find((c) => c.season === "year");
+const thinSeasons = coverage.filter((c) => c.season !== "year" && c.band === "thin");
+
+/** A calendar cell: not counted, not recorded, recorded, or one of the best months. */
+function cell(s: DmDistrictSpecies, m: number): [mark: string, cls: string | undefined] {
+  const share = s.share[m - 1];
+  if (share === null || share === undefined) return ["–", undefined];
+  if (s.best.includes(m)) return ["●", "best"];
+  return share > 0 ? ["○", "seen"] : ["", undefined];
+}
+---
+
+<Base title={`Birds of ${name}`} description={`Birds of ${name}, ${state}, month by month.`} dark>
+  <p class="breadcrumb"><a href="/districts/">← Districts</a></p>
+  <PageHeader title={name} lede={state} />
+
+  <div class="district">
+    {
+      overall?.band === "thin" && (
+        <p class="box warning">
+          <strong>Thinly birded:</strong> few birders have reported from {name}, so birds may be missing
+          here and the best months are only a rough guide.
+        </p>
+      )
+    }
+
+    <section class="box" aria-labelledby="see-title">
+      <h2 id="see-title">What to see this month</h2>
+      <p>
+        <label for="month">Month</label>
+        <select id="month" autocomplete="off">
+          {months.map((m) => <option value={m.month}>{m.name}</option>)}
+        </select>
+      </p>
+      {
+        months.map((m) => (
+          <div data-month={m.month} hidden={m.month !== 1}>
+            {m.nLists === null ? (
+              <p>
+                Fewer than {DM_RULES.minMonthLists} outings on record for {m.name}: too few to say what
+                to look for.
+              </p>
+            ) : (
+              <>
+                {m.limited && (
+                  <p class="note">
+                    <strong>Limited data:</strong> only {m.nLists} outings on record for {m.name}.
+                  </p>
+                )}
+                <div class="lists">
+                  {m.lists.map((l) => (
+                    <div>
+                      <h3>{l.title}</h3>
+                      {l.birds.length ? (
+                        <ol>
+                          {l.birds.map((s) => (
+                            <li>
+                              <a href={`/species/${s.slug}`}>{s.name}</a>{" "}
+                              <span class="muted">{pct(s.share[m.month - 1] ?? 0)} of outings</span>
+                            </li>
+                          ))}
+                        </ol>
+                      ) : (
+                        <p class="muted">None stand out in {m.name}.</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        ))
+      }
+      <p class="source muted">
+        Up to {TOP} birds in each list, for which this is one of the best months, most often reported
+        first. {source}
+      </p>
+    </section>
+
+    <section class="box" aria-labelledby="summary-title">
+      <h2 id="summary-title">The district in numbers</h2>
+      <p>
+        <strong>{num(species.length)}</strong> species are reported regularly: <strong>{num(nResident)}</strong>
+        residents and <strong>{num(nVisitor)}</strong> visitors.
+      </p>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Month</th>
+              <th scope="col">Species</th>
+              <th scope="col">Residents</th>
+              <th scope="col">Visitors</th>
+              <th scope="col">Visitor share</th>
+              <th scope="col">Outings</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              months.map((m) => (
+                <tr>
+                  <th scope="row">{m.name}</th>
+                  {m.nLists === null ? (
+                    <td colspan="5" class="muted">
+                      Too few outings
+                    </td>
+                  ) : (
+                    <>
+                      <td>{m.nSpecies}</td>
+                      <td>{m.nResident}</td>
+                      <td>{m.nVisitor}</td>
+                      <td>
+                        {m.visitorShare === null ? (
+                          "–"
+                        ) : (
+                          <>
+                            <span class="bar" aria-hidden="true">
+                              <span style={`width:${m.visitorShare * 100}%`} />
+                            </span>
+                            {pct(m.visitorShare)}
+                          </>
+                        )}
+                      </td>
+                      <td>
+                        {num(m.nLists)}
+                        {m.limited && <span class="muted"> (limited data)</span>}
+                      </td>
+                    </>
+                  )}
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="source muted">
+        Months with more outings find more species, so compare the visitor share rather than the
+        counts. {source}
+      </p>
+    </section>
+
+    <section class="box" aria-labelledby="coverage-title">
+      <h2 id="coverage-title">How well is it birded?</h2>
+      {
+        overall && (
+          <p>
+            Over the whole year: <strong>{BAND[overall.band].toLowerCase()}</strong>.
+            {overall.band !== "thin" &&
+              thinSeasons.length > 0 &&
+              ` Thinly birded in: ${thinSeasons.map((c) => c.label).join(", ")}. Read those months with care.`}
+          </p>
+        )
+      }
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Season</th>
+              <th scope="col">Coverage</th>
+              <th scope="col">Outings</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              coverage.map((c) => (
+                <tr>
+                  <th scope="row">{c.label}</th>
+                  <td>{BAND[c.band]}</td>
+                  <td>
+                    {c.outings === 0
+                      ? `Under ${DM_RULES.minMonthLists} in every month`
+                      : `${num(c.outings)}${c.uncounted ? " or more" : ""}`}
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="source muted">
+        Well birded means at least {COVERAGE_RULES.bands.good} outings a month in an average year;
+        thinly birded, fewer than {COVERAGE_RULES.bands.fair}. Only complete outings of up to 5 hours
+        and 10 km count. {source}
+      </p>
+    </section>
+
+    <section class="box" aria-labelledby="calendar-title">
+      <h2 id="calendar-title">Species calendar</h2>
+      <p>
+        Birds most often reported in their best months come first. <span class="best">●</span> best
+        month, <span class="seen">○</span> reported, blank not reported, – no data.
+      </p>
+      <div class="table-scroll calendar">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Species</th>
+              <th scope="col">Here as</th>
+              {MONTHS.map((m) => <th scope="col">{m}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {
+              species.map((s) => (
+                <tr>
+                  <th scope="row">
+                    <a href={`/species/${s.slug}`}>{s.name}</a>
+                  </th>
+                  <td>{s.local === "resident" ? "Resident" : "Visitor"}</td>
+                  {months.map((m) => {
+                    const [mark, cls] = cell(s, m.month);
+                    return <td class={cls}>{mark}</td>;
+                  })}
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="source muted">
+        Birds reported on at least {DM_RULES.minSpeciesHits} outings, in {DM_RULES.minSpeciesYears} or
+        more years. A dash means too few outings that month, or that eBird hides a sensitive bird.
+        {source}
+      </p>
+    </section>
+
+    <p class="source muted">eBird Basic Dataset: {stampWords(data.stamp)}.</p>
+  </div>
+</Base>
+
+<script>
+  // Open on the visitor's current month; the picker swaps the lists
+  const picker = document.querySelector<HTMLSelectElement>("#month");
+  const panels = document.querySelectorAll<HTMLElement>("[data-month]");
+  if (picker) {
+    const show = () => {
+      for (const p of panels) p.hidden = p.dataset.month !== picker.value;
+    };
+    picker.value = String(new Date().getMonth() + 1);
+    picker.addEventListener("change", show);
+    show();
+  }
+</script>
+
+<style>
+  .district {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .box {
+    min-width: 0;
+    margin: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    padding: var(--space-3);
+  }
+  .box h2 {
+    margin: 0 0 var(--space-2);
+    font-size: 1.25rem;
+  }
+  .box h3 {
+    margin: 0 0 var(--space-2);
+    font-size: 1.05rem;
+  }
+  .box p {
+    margin: 0 0 var(--space-2);
+    max-width: 70ch;
+  }
+  .warning {
+    border-left: 4px solid var(--color-accent);
+  }
+  .box .note {
+    font-size: 0.9rem;
+  }
+  .source {
+    margin: 0;
+    font-size: 0.8rem;
+  }
+  .box .source {
+    margin: var(--space-2) 0 0;
+    font-size: 0.8rem;
+  }
+  select {
+    margin-left: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    background: var(--color-background);
+    color: var(--color-text);
+    font: inherit;
+  }
+  .lists {
+    display: grid;
+    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  }
+  .lists ol {
+    margin: 0;
+    padding-left: var(--space-4);
+  }
+  .lists span {
+    font-size: 0.8rem;
+  }
+  .bar {
+    display: inline-block;
+    width: 6rem;
+    height: 0.6rem;
+    margin-right: var(--space-2);
+    border-radius: 999px;
+    background: var(--color-border);
+    overflow: hidden;
+  }
+  .bar span {
+    display: block;
+    height: 100%;
+    background: var(--color-brand);
+  }
+  /* Hundreds of rows: scroll inside the box, under a fixed header */
+  .calendar {
+    max-height: 70vh;
+    overflow: auto;
+  }
+  .calendar thead th {
+    position: sticky;
+    top: 0;
+    background: var(--color-surface);
+  }
+  .calendar td,
+  .calendar th {
+    padding: var(--space-1) var(--space-2);
+  }
+  .best {
+    color: var(--color-brand);
+  }
+  .seen {
+    color: var(--color-text-soft);
+  }
+</style>

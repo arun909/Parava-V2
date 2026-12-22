@@ -1,0 +1,45 @@
+---
+/** Choose a state and district, and see its birds. */
+import NoData from "../../components/NoData.astro";
+import DistrictPicker from "../../islands/DistrictPicker.svelte";
+import Base from "../../layouts/Base.astro";
+import { ebdDistricts } from "../../lib/data";
+
+const any = ebdDistricts().length > 0;
+---
+
+<Base title="Districts" description="Birds month by month in India's districts." footer={false} full dark>
+  <div class:list={{ districts: any }}>
+    <h1 class="head">Know the birds of your <span class="home">home</span> district</h1>
+    {any ? <DistrictPicker client:only="svelte" /> : <NoData />}
+  </div>
+</Base>
+
+<style>
+  /* Keep the scrollbar's room while the birds reload, so the page doesn't shift */
+  :global(html:has(.districts)) {
+    scrollbar-gutter: stable;
+  }
+  /* The site header stays in view too; the bar stops under it */
+  :global(body:has(.districts) .site-header) {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .head {
+    margin: 0 0 var(--space-2);
+    font-size: 1.75rem;
+    line-height: 1.2;
+    text-align: center;
+  }
+  @media (max-width: 59.99rem) {
+    .head {
+      margin-top: var(--space-1);
+      font-size: 1.4rem;
+      text-wrap: balance;
+    }
+  }
+  .home {
+    color: var(--yellow);
+  }
+</style>
