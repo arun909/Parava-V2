@@ -6,7 +6,15 @@
 #   3. starts the site (Astro dev server) and the Worker (wrangler dev) together
 #
 # Ctrl+C stops everything.
+#
+#   ./parava --network   also opens the site to other devices on your Wi-Fi/LAN
+#                        (phones, other laptops) at http://<this-machine's-IP>:4321
 set -euo pipefail
+
+site_args=()
+if [[ "${1:-}" == "--network" ]]; then
+  site_args=(--host 0.0.0.0)
+fi
 
 cd "$(dirname "$(readlink -f "$0")")"
 
@@ -39,7 +47,7 @@ cleanup() {
 trap cleanup INT TERM EXIT
 
 echo "==> Starting site"
-(cd site && bun run dev) &
+(cd site && bun run dev "${site_args[@]}") &
 pids+=($!)
 
 if [[ -f worker/.dev.vars ]]; then
@@ -48,6 +56,11 @@ if [[ -f worker/.dev.vars ]]; then
   pids+=($!)
 else
   echo "==> Skipping worker: worker/.dev.vars is missing (copy worker/.dev.vars.example)" >&2
+fi
+
+if [[ ${#site_args[@]} -gt 0 ]]; then
+  ip=$(hostname -I 2>/dev/null | awk '{print $1}')
+  echo "==> On other devices open: http://${ip:-<this-machine-IP>}:4321"
 fi
 
 # Exit when any process stops; the trap stops the rest.
