@@ -1,0 +1,160 @@
+---
+/**
+ * The live Parava palette as big swatches, plus the suggested extras and a white/cream
+ * comparison. Hex values are read from tokens.css, so this page can't go stale.
+ * Hidden, test-only.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import Base from "../../layouts/Base.astro";
+
+const css = readFileSync(join(process.cwd(), "src/styles/tokens.css"), "utf8");
+const hex = (token: string) => {
+  const m = css.match(new RegExp(`--${token}:\\s*(#[0-9a-f]{6})`, "i"));
+  if (!m) throw new Error(`No --${token} in tokens.css`);
+  return m[1].toUpperCase();
+};
+/** Black or white label, whichever reads better on the colour. */
+const label = (h: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = Number.parseInt(h.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? "#000000" : "#FFFFFF";
+};
+const t = (name: string, token: string, use: string) => ({ name, hex: hex(token), use });
+
+const CREAM = "#FAF6EA";
+const groups = [
+  { title: "Deep greens", items: [t("Ink", "ink", "Dark page background, text on light"), t("Panel", "panel", "Cards on dark"), t("Land", "land", "Map land on dark")] },
+  { title: "Main greens", items: [t("Green", "green", "Brand, links on light"), t("Light green", "green-light", "Brand, links on dark")] },
+  { title: "Soft greens", items: [t("Mint", "mint", "Header and cards on light"), t("Deep mint", "mint-deep", "Hover on mint")] },
+  { title: "Yellows", items: [t("Yellow", "yellow", "Highlights, main buttons"), t("Deep yellow", "yellow-deep", "Yellow text on light")] },
+  { title: "Warm accents", items: [t("Saffron", "saffron", "Thin lines on dark"), t("Orange", "orange", "Live sightings only")] },
+  { title: "Neutrals", items: [t("White", "white", "Light page background"), t("Muted text, light", "ink-muted", "Body text on light"), t("Muted text, dark", "text-muted", "Body text on dark")] },
+  { title: "Not in use: ideas to consider", items: [{ name: "Cream", hex: CREAM, use: "Instead of white on light pages" }, { name: "Olive", hex: "#8A9A5B", use: "A quieter green" }] },
+];
+const balance = [
+  { hex: hex("ink"), share: 70, name: "Dark or white" },
+  { hex: hex("green"), share: 20, name: "Green" },
+  { hex: hex("yellow"), share: 8, name: "Yellow" },
+  { hex: hex("orange"), share: 2, name: "Orange" },
+];
+const previews = [
+  { name: "Dark (now)", bg: hex("ink"), card: hex("panel"), line: hex("border"), text: hex("white"), muted: hex("text-muted"), hi: hex("yellow") },
+  { name: "White (now)", bg: hex("white"), card: hex("mint"), line: hex("line-light"), text: hex("ink"), muted: hex("ink-muted"), hi: hex("green") },
+  { name: "Cream (idea)", bg: CREAM, card: hex("white"), line: hex("line-light"), text: hex("ink"), muted: hex("ink-muted"), hi: hex("green") },
+];
+---
+
+<Base title="Parava colours" footer={false} wide>
+  <h1>Parava colours</h1>
+
+  {groups.map((g) => (
+    <section>
+      <h2>{g.title}</h2>
+      <ul class="swatches">
+        {g.items.map((c) => (
+          <li style={`background:${c.hex};color:${label(c.hex)}`}>
+            <strong>{c.name}</strong>
+            <span>{c.use}</span>
+            <code>{c.hex}</code>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+
+  <section>
+    <h2>How much of each</h2>
+    <div class="balance">
+      {balance.map((b) => <i style={`background:${b.hex};flex:${b.share}`} />)}
+    </div>
+    <p class="muted">{balance.map((b) => `${b.name} ${b.share}%`).join(" · ")}</p>
+  </section>
+
+  <section>
+    <h2>Together on a page</h2>
+    <div class="previews">
+      {previews.map((p) => (
+        <div class="preview" style={`background:${p.bg};color:${p.text}`}>
+          <strong class="preview__title">Discover <span style={`color:${p.hi}`}>India's birds</span></strong>
+          <div class="preview__card" style={`background:${p.card};border-color:${p.line}`}>
+            <strong>Indian Pitta</strong>
+            <span style={`color:${p.muted}`}>Moves within India</span>
+          </div>
+          <span class="preview__button" style={`background:${hex("yellow")};color:${hex("ink")}`}>Find a bird</span>
+          <span style={`color:${p.muted}`}>{p.name}</span>
+        </div>
+      ))}
+    </div>
+  </section>
+</Base>
+
+<style>
+  h1 {
+    margin: 0 0 var(--space-4);
+  }
+  h2 {
+    margin: 0 0 var(--space-2);
+    font-size: 1.25rem;
+  }
+  section {
+    margin-bottom: var(--space-5);
+  }
+  .swatches,
+  .previews {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-3);
+  }
+  .swatches li {
+    display: flex;
+    flex-direction: column;
+    min-height: 10rem;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+  }
+  .swatches strong {
+    font-size: 1.125rem;
+  }
+  .swatches code {
+    margin-top: auto;
+    font-size: 1rem;
+  }
+  .balance {
+    display: flex;
+    height: 4rem;
+    overflow: hidden;
+    border-radius: 0.75rem;
+  }
+  .preview {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+  }
+  .preview__title {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    line-height: 1.1;
+  }
+  .preview__card {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    padding: var(--space-3);
+    border: 1px solid;
+  }
+  .preview__button {
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+  }
+</style>

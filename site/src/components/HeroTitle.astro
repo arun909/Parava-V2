@@ -1,0 +1,86 @@
+---
+/**
+ * Landing-page headline: "Discover India's" + the word for "bird", starting with "birds" and
+ * looping through India's languages. Screen readers, search engines, no-JS visitors and
+ * anyone with reduced motion get the plain sentence "Discover India's birds".
+ *
+ * Words are the everyday term in each language; have a native speaker check each
+ * before launch.
+ *
+ * The language loop is off for now: the headline stays on "birds". Set CYCLE_LANGUAGES to
+ * true to turn it back on.
+ */
+const CYCLE_LANGUAGES = false;
+
+interface Word {
+  text: string;
+  lang: string; // BCP 47, so browsers pick the right font and shaping
+  language: string; // kept for reviewers; not shown on the page
+  sound: string; // romanised
+  rtl?: boolean;
+}
+
+const words: Word[] = [
+  { text: "പറവ", lang: "ml", language: "Malayalam", sound: "parava" },
+  { text: "चिड़िया", lang: "hi", language: "Hindi", sound: "chiṛiyā" },
+  { text: "পাখি", lang: "bn", language: "Bengali", sound: "pākhi" },
+  { text: "பறவை", lang: "ta", language: "Tamil", sound: "paravai" },
+  { text: "పక్షి", lang: "te", language: "Telugu", sound: "pakṣi" },
+  { text: "पक्षी", lang: "mr", language: "Marathi", sound: "pakṣī" },
+  { text: "પંખી", lang: "gu", language: "Gujarati", sound: "pankhī" },
+  { text: "ಹಕ್ಕಿ", lang: "kn", language: "Kannada", sound: "hakki" },
+  { text: "ଚଢ଼େଇ", lang: "or", language: "Odia", sound: "chaṛhei" },
+  { text: "ਪੰਛੀ", lang: "pa", language: "Punjabi", sound: "panchhī" },
+  { text: "চৰাই", lang: "as", language: "Assamese", sound: "sorāi" },
+  { text: "پرندہ", lang: "ur", language: "Urdu", sound: "parinda", rtl: true },
+];
+---
+
+<h1 class="hero-title">
+  <span class="visually-hidden">Discover India's birds with Parava</span>
+  <span class="hero-title__visual" aria-hidden="true">
+    <span class="hero-title__lead"><span class="hero-title__accent">Discover</span> India's</span>
+    <span class="hero-title__slot">
+      <span class="hero-title__word" lang="en" data-hero-word>birds</span>
+    </span>
+    <span class="hero-title__with">with <span class="hero-title__brand">Parava</span></span>
+  </span>
+</h1>
+
+{CYCLE_LANGUAGES && (
+<script is:inline define:vars={{ words }}>
+  // Starts on "birds" (already in the HTML), then loops through the languages forever.
+  (() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const word = document.querySelector("[data-hero-word]");
+    if (!word) return;
+
+    const HOLD = 1600; // ms each word stays on screen
+    const HOLD_HOME = 2600; // "birds" holds longer: it's the sentence everyone can read
+    const FADE = 280; // ms for the out and in transitions; matches the CSS
+    const seq = [{ text: "birds", lang: "en" }, ...words];
+
+    function show(w) {
+      word.textContent = w.text;
+      word.lang = w.lang;
+      word.dir = w.rtl ? "rtl" : "ltr";
+    }
+
+    function swap(i) {
+      // Don't animate in a background tab; check again shortly.
+      if (document.hidden) return setTimeout(() => swap(i), HOLD);
+      word.classList.add("is-out");
+      setTimeout(() => {
+        show(seq[i]);
+        word.classList.replace("is-out", "is-before");
+        word.getBoundingClientRect(); // commit the start position before animating in
+        word.classList.remove("is-before");
+        const next = (i + 1) % seq.length;
+        setTimeout(() => swap(next), i === 0 ? HOLD_HOME : HOLD);
+      }, FADE);
+    }
+
+    setTimeout(() => swap(1), HOLD_HOME);
+  })();
+</script>
+)}

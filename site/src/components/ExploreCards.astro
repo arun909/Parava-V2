@@ -1,0 +1,158 @@
+---
+/**
+ * Home page: four cards in a row, each a question a visitor is likely to have, with a button to
+ * the page that answers it. Words only: a small label, the question, and a wide white button
+ * with an arrow. The row is as wide as the hero. The counts are read at build time.
+ */
+import { speciesIndex } from "../lib/data";
+
+const all = speciesIndex();
+const num = new Intl.NumberFormat("en-IN");
+const endemic = all.filter((s) => s.endemicIndia).length;
+
+// <em> marks the key words, shown in yellow. Our own static text, so rendered as HTML.
+const cards = [
+  { label: "Districts", title: "What's in <em>my district?</em>", button: "Find my district", href: "/districts/" },
+  { label: "Migration", title: "Where are the <em>migrants</em> now?", button: "Open the map", href: "/migration/" },
+  {
+    label: "Species",
+    title: `Get to know <em>${num.format(all.length)} birds</em>`,
+    button: "Browse species",
+    href: "/species/",
+  },
+  {
+    label: "Endemic",
+    title: `Meet ${num.format(endemic)} birds found <em>only in India</em>`,
+    button: "See endemic birds",
+    href: "/species/?endemic",
+  },
+];
+---
+
+<section class="home-section" aria-labelledby="explore">
+  <h2 id="explore" class="explore__title">What would you <span>like to know?</span></h2>
+  <ul class="explore">
+    {
+      cards.map((c) => (
+        <li>
+          <p>{c.label}</p>
+          <h3 set:html={c.title} />
+          <a class="cbtn explore__btn" href={c.href}>
+            {c.button}
+            <svg viewBox="0 0 8 12" aria-hidden="true">
+              <path d="M1 1l5 5-5 5" />
+            </svg>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .explore__title.explore__title {
+    margin: 0 0 var(--space-5);
+    font-family: var(--font-display);
+    font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem);
+    line-height: 1.05;
+    text-align: center;
+  }
+  .explore__title span {
+    color: var(--color-accent);
+  }
+  .explore {
+    display: grid;
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .explore li {
+    display: flex;
+    flex-direction: column;
+    min-height: 16rem;
+    margin: 0;
+    padding: 1.75rem 1.125rem 1.5rem;
+    border: 1px solid var(--color-border);
+  }
+  .explore p {
+    margin: 0 0 1.5rem;
+    color: var(--color-text);
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+  .explore h3 {
+    max-width: 14em;
+    margin: 0 0 var(--space-5);
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 500;
+    line-height: 1.12;
+    text-transform: uppercase;
+  }
+  .explore h3 :global(em) {
+    color: var(--color-accent);
+    font-style: normal;
+  }
+  .explore__btn {
+    --edge: var(--white);
+    --fill: var(--white);
+    --label: var(--color-on-accent);
+    justify-content: space-between;
+    width: 100%;
+    max-width: 20rem;
+    margin-top: auto;
+    padding-inline: 1.5rem;
+    font-weight: 500;
+  }
+  .explore__btn:hover {
+    --edge: var(--color-accent);
+    --fill: var(--color-accent);
+  }
+  .explore__btn svg {
+    flex: none;
+    width: 0.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+  /* Laptop: two by two, then four across from 80rem */
+  @media (min-width: 60rem) {
+    .explore {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  /* Phones and tablets: one row that scrolls sideways, the next card peeking in */
+  @media (max-width: 59.99rem) {
+    .explore {
+      grid-auto-flow: column;
+      grid-auto-columns: min(78vw, 20rem);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .explore::-webkit-scrollbar {
+      display: none;
+    }
+    .explore li {
+      scroll-snap-align: start;
+    }
+  }
+  @media (min-width: 60rem) {
+    /* As wide as the hero (global.css, .hero) */
+    .explore {
+      margin-inline: min(0px, max(calc(50% - 50vw + var(--space-5)), calc(50% - 42rem)));
+    }
+  }
+  @media (min-width: 80rem) {
+    .explore {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .explore li {
+      min-height: 20rem;
+    }
+  }
+</style>

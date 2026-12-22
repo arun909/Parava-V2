@@ -1,0 +1,34 @@
+---
+/** A titled list of label/value pairs. Empty values are skipped; an empty list shows a note. */
+export type Fact = [label: string, value: string | number | boolean | null | undefined];
+
+interface Props {
+  /** Heading; leave out when the list sits under a heading of its own. */
+  title?: string;
+  facts: Fact[];
+  /** Labels whose values are set in italics (scientific names). */
+  italic?: string[];
+}
+
+const { title, facts, italic = [] } = Astro.props;
+const shown = facts.filter(([, v]) => v !== null && v !== undefined && v !== "");
+const fmt = (v: string | number | boolean) => (typeof v === "boolean" ? (v ? "Yes" : "No") : v);
+---
+
+<section class="facts">
+  {title && <h2>{title}</h2>}
+  {
+    shown.length ? (
+      <dl>
+        {shown.map(([k, v]) => (
+          <div>
+            <dt>{k}</dt>
+            <dd>{italic.includes(k) ? <em>{fmt(v as string | number | boolean)}</em> : fmt(v as string | number | boolean)}</dd>
+          </div>
+        ))}
+      </dl>
+    ) : (
+      <p class="muted">No data yet.</p>
+    )
+  }
+</section>

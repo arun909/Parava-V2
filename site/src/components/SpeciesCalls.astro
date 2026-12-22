@@ -1,0 +1,107 @@
+---
+/**
+ * A species' recordings from xeno-canto, song first, as play buttons. Nothing shows when the
+ * species has no recording yet. Each button plays its recording (pressing again pauses it);
+ * only one plays at a time, and nothing downloads until the visitor presses play. The licences
+ * require a credit for each recording: the "i" button after the buttons shows them.
+ */
+import type { SpeciesCall } from "@parava/shared";
+import CreditInfo from "./CreditInfo.astro";
+
+interface Props {
+  calls: SpeciesCall[];
+}
+
+const { calls } = Astro.props;
+const TYPE = { song: "song", call: "call", other: "sound" } as const;
+---
+
+{
+  calls.length > 0 && (
+    <div class="calls" data-calls>
+      <div class="calls__buttons">
+        {calls.map((c) => (
+          <button type="button" class="cbtn cbtn--outline calls__play" data-src={c.src} aria-pressed="false">
+            <span class="calls__icon" aria-hidden="true">▶</span>
+            Play {TYPE[c.type]}
+          </button>
+        ))}
+        <CreditInfo label="Sound credits" class="calls__credit">
+          {calls.map((c) => (
+            <p>
+              {TYPE[c.type][0].toUpperCase() + TYPE[c.type].slice(1)} by <a href={c.sourceUrl}>{c.credit}</a>
+              {", "}
+              {c.licenceUrl ? (
+                <a href={c.licenceUrl} rel="license">
+                  {c.licence}
+                </a>
+              ) : (
+                c.licence
+              )}
+            </p>
+          ))}
+          <p>via xeno-canto</p>
+        </CreditInfo>
+      </div>
+    </div>
+  )
+}
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-calls]")) {
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>("button[data-src]")];
+    const audio = new Audio();
+    audio.preload = "none";
+    let current: HTMLButtonElement | null = null;
+
+    const mark = (b: HTMLButtonElement | null, playing: boolean) => {
+      if (!b) return;
+      b.setAttribute("aria-pressed", String(playing));
+      const icon = b.querySelector(".calls__icon");
+      if (icon) icon.textContent = playing ? "❚❚" : "▶";
+    };
+
+    for (const b of buttons) {
+      b.addEventListener("click", () => {
+        if (current === b && !audio.paused) {
+          audio.pause();
+          return;
+        }
+        if (current !== b) {
+          mark(current, false);
+          current = b;
+          audio.src = b.dataset.src ?? "";
+        }
+        audio.play().catch(() => mark(b, false));
+      });
+    }
+    audio.addEventListener("play", () => mark(current, true));
+    audio.addEventListener("pause", () => mark(current, false));
+    audio.addEventListener("ended", () => mark(current, false));
+  }
+</script>
+
+<style>
+  .calls__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  /* At the right edge, straight under the photo's "i" (same inset from the edge) */
+  .calls__buttons :global(.calls__credit) {
+    margin-left: auto;
+    margin-right: 0.45rem;
+  }
+  /* Phones: the button row is padded in from the photo's edges (global.css), so step back out */
+  @media (max-width: 59.99rem) {
+    .calls__buttons :global(.calls__credit) {
+      margin-right: calc(0.45rem - var(--space-4));
+    }
+  }
+  .calls__icon {
+    display: inline-block;
+    min-width: 1.2em;
+    font-size: 0.8em;
+  }
+</style>

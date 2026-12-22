@@ -1,0 +1,258 @@
+---
+/**
+ * "Can you find me?" on the species page, inside the "Where and when in India" section, in words a
+ * first-time visitor can follow. A ring of the twelve months, each petal as long as the share of
+ * outings (complete eBird checklists in India) that report the bird that month; in the middle,
+ * how easy it is to find in one month. It opens on the current month; the arrows, a tap or the
+ * mouse change it. Beside it, short facts (lib/find-me-data.ts). Birds with too few reports for
+ * monthly odds have no ring: their facts are under "Who I am" instead.
+ */
+import type { SpeciesDetail } from "@parava/shared";
+import { chance, MONTH_NAMES } from "../lib/find-me";
+import { findMe } from "../lib/find-me-data";
+
+interface Props {
+  sp: SpeciesDetail;
+}
+
+const { sp } = Astro.props;
+const { shares, facts } = findMe(sp);
+const peak = Math.max(0, ...(shares ?? []).map((s) => s ?? 0));
+
+// The ring, in a 240 × 240 box
+const C = 120;
+const INNER = 56;
+const OUTER = 100;
+const at = (r: number, deg: number) => {
+  const a = ((deg - 90) * Math.PI) / 180;
+  return `${(C + r * Math.cos(a)).toFixed(1)} ${(C + r * Math.sin(a)).toFixed(1)}`;
+};
+const wedge = (m: number, to: number) => {
+  const [a, b] = [m * 30 - 13.5, m * 30 + 13.5];
+  return `M${at(INNER, a)}L${at(to, a)}A${to} ${to} 0 0 1 ${at(to, b)}L${at(INNER, b)}A${INNER} ${INNER} 0 0 0 ${at(INNER, a)}Z`;
+};
+const months = (shares ?? []).map((s, m) => ({
+  name: MONTH_NAMES[m] ?? "",
+  ...chance(s),
+  track: wedge(m, OUTER),
+  petal: s && peak ? wedge(m, INNER + (OUTER - INNER) * (s / peak)) : null,
+  label: at(OUTER + 11, m * 30).split(" "),
+}));
+---
+
+{
+  shares && (
+    <section class="find-me" aria-labelledby="find-me-title" data-find-me>
+      <h3 id="find-me-title">Can you find me?</h3>
+      <div class="find-me__body">
+        <div class="find-me__year">
+          <div class="find-me__ring">
+            <svg viewBox="0 0 240 240" aria-hidden="true">
+              {months.map((m, i) => (
+                <g data-month={i} data-name={m.name} data-word={m.word} data-detail={m.detail}>
+                  <path class="find-me__track" d={m.track} />
+                  {m.petal && <path class="find-me__petal" d={m.petal} />}
+                  <text x={m.label[0]} y={m.label[1]}>
+                    {m.name[0]}
+                  </text>
+                </g>
+              ))}
+            </svg>
+            <p class="find-me__now" aria-hidden="true">
+              <strong data-word-out>{months[0]?.word}</strong>
+            </p>
+          </div>
+          <div class="find-me__pick">
+            <button type="button" data-month-step="-1" aria-label="Month before">
+              <svg viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M7.5 2.5 4 6l3.5 3.5" />
+              </svg>
+            </button>
+            <p aria-live="polite">
+              <strong data-name-out>{months[0]?.name}</strong>
+              <span data-detail-out>{months[0]?.detail}</span>
+              <span class="visually-hidden" data-say-out />
+            </p>
+            <button type="button" data-month-step="1" aria-label="Month after">
+              <svg viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M4.5 2.5 8 6 4.5 9.5" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="find-me__facts">
+          <dl>
+            {facts.map(([k, v]) => (
+              <div>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-find-me]")) {
+    const out = (key: string) => root.querySelector<HTMLElement>(`[data-${key}-out]`);
+    const [name, word, detail, say] = ["name", "word", "detail", "say"].map(out);
+    const months = [...root.querySelectorAll<SVGGElement>("[data-month]")];
+    if (!name || !word || !detail || !say || !months.length) continue;
+
+    let now = new Date().getMonth();
+    const show = (m: number) => {
+      now = (m + 12) % 12;
+      const g = months[now];
+      if (!g) return;
+      for (const o of months) o.toggleAttribute("data-on", o === g);
+      name.textContent = g.dataset.name ?? "";
+      word.textContent = g.dataset.word ?? "";
+      detail.textContent = g.dataset.detail ?? "";
+      say.textContent = `: ${g.dataset.word}`;
+    };
+    for (const b of root.querySelectorAll<HTMLButtonElement>("[data-month-step]")) {
+      b.addEventListener("click", () => show(now + Number(b.dataset.monthStep)));
+    }
+    for (const [m, g] of months.entries()) {
+      g.addEventListener("pointerenter", () => show(m));
+      g.addEventListener("click", () => show(m));
+    }
+    show(now);
+  }
+</script>
+
+<style>
+  .find-me {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin-top: var(--space-4);
+  }
+  .find-me h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    text-align: left;
+  }
+  .find-me__body {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    padding-top: var(--space-2);
+  }
+  .find-me__year {
+    width: 11.5rem;
+  }
+  .find-me__ring {
+    position: relative;
+  }
+  .find-me__ring svg {
+    display: block;
+    width: 100%;
+  }
+  .find-me__ring g {
+    cursor: pointer;
+  }
+  .find-me__track {
+    fill: var(--color-surface);
+  }
+  .find-me__petal {
+    fill: color-mix(in srgb, var(--color-brand) 45%, var(--color-background));
+  }
+  .find-me__ring text {
+    fill: var(--color-text-muted);
+    font-size: 13px;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .find-me__ring :global([data-on]) .find-me__petal {
+    fill: var(--color-brand);
+  }
+  .find-me__ring :global([data-on]) .find-me__track {
+    stroke: var(--color-brand);
+    stroke-width: 1.5;
+  }
+  .find-me__ring :global([data-on]) text {
+    fill: var(--color-text);
+    font-weight: 700;
+  }
+  .find-me__now {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    line-height: 1.2;
+    text-align: center;
+    pointer-events: none;
+  }
+  .find-me__pick {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .find-me__pick p {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    font-size: var(--type-small);
+    line-height: 1.25;
+    text-align: center;
+  }
+  .find-me__pick strong {
+    font-size: 1rem;
+  }
+  .find-me__pick button {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-brand);
+    color: var(--color-background);
+    cursor: pointer;
+  }
+  .find-me__pick button:hover {
+    background: var(--color-text);
+  }
+  .find-me__pick svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  .find-me__facts {
+    flex: 1 1 15rem;
+    max-width: 36rem; /* label and answer stay close on a wide card */
+    font-size: var(--type-small);
+    line-height: 1.35;
+  }
+  .find-me dl {
+    margin: 0;
+  }
+  .find-me dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-block: 0.2rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .find-me dl > div:last-child {
+    border-bottom: 0;
+  }
+  .find-me dt {
+    color: var(--color-text-muted);
+  }
+  .find-me dd {
+    margin: 0;
+    text-align: right;
+  }
+</style>

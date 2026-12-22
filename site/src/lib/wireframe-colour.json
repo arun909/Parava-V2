@@ -1,0 +1,524 @@
+{
+  "indigo": {
+    "name": "Indigo (neel), cool white",
+    "story": "India\u2019s historic dye on crisp cool white. Calm, trusted, modern.",
+    "sep": 0.131,
+    "n": [
+      "#fafcff",
+      "#f4f7fd",
+      "#edf0f6",
+      "#e7e9ef",
+      "#dfe2e7",
+      "#d6d9de",
+      "#c9ccd1",
+      "#b6b9be",
+      "#7e8085",
+      "#6f7276",
+      "#616368",
+      "#202226"
+    ],
+    "nd": [
+      "#0e0f13",
+      "#14161a",
+      "#1d1f23",
+      "#24262a",
+      "#2b2d32",
+      "#34373b",
+      "#414449",
+      "#56585d",
+      "#72747a",
+      "#83868c",
+      "#c1c4ca",
+      "#ebeef5"
+    ],
+    "a": [
+      "#fbfcff",
+      "#f4f7fe",
+      "#edf0f9",
+      "#e5e9f6",
+      "#dce1f3",
+      "#d1d8ef",
+      "#c2cbea",
+      "#abb7e1",
+      "#3d4d9c",
+      "#313e8c",
+      "#4e5ea2",
+      "#171e40"
+    ],
+    "ad": [
+      "#0e0f13",
+      "#14161b",
+      "#1c1e27",
+      "#222530",
+      "#292d3a",
+      "#313646",
+      "#3d4358",
+      "#4f5773",
+      "#95a7ea",
+      "#a7baff",
+      "#b1c1fc",
+      "#e9eefe"
+    ],
+    "sem": {
+      "notable": "#ad3210",
+      "winter": "#078ead",
+      "summer": "#c77434",
+      "passage": "#76254b"
+    },
+    "semd": {
+      "notable": "#f18b71",
+      "winter": "#63bfe1",
+      "summer": "#e7b369",
+      "passage": "#d692bf"
+    },
+    "now": "#f2b036",
+    "nowd": "#ebb353",
+    "seasons": {
+      "winter": "#e6f0fa",
+      "pre": "#f9e9df",
+      "monsoon": "#e5f3e7",
+      "post": "#f6eed8"
+    },
+    "seasonsd": {
+      "winter": "#18232d",
+      "pre": "#2d1e14",
+      "monsoon": "#18251a",
+      "post": "#272110"
+    }
+  },
+  "indigo-paper": {
+    "name": "Indigo (neel), warm paper",
+    "story": "The same indigo as ink on warm paper, like indigo-dyed cotton. More field-guide.",
+    "sep": 0.131,
+    "n": [
+      "#fffbf6",
+      "#fbf6f0",
+      "#f4f0e9",
+      "#ede9e2",
+      "#e5e1db",
+      "#dcd8d2",
+      "#d0cbc5",
+      "#bcb8b2",
+      "#83807a",
+      "#75716b",
+      "#66635d",
+      "#24211c"
+    ],
+    "nd": [
+      "#120f0a",
+      "#191610",
+      "#221e19",
+      "#292520",
+      "#302d27",
+      "#3a3630",
+      "#47433d",
+      "#5b5751",
+      "#78746d",
+      "#8a867f",
+      "#c8c3bc",
+      "#f2eee6"
+    ],
+    "a": [
+      "#fbfcff",
+      "#f4f7fe",
+      "#edf0f9",
+      "#e5e9f6",
+      "#dce1f3",
+      "#d1d8ef",
+      "#c2cbea",
+      "#abb7e1",
+      "#3d4d9c",
+      "#313e8c",
+      "#4e5ea2",
+      "#171e40"
+    ],
+    "ad": [
+      "#0e0f13",
+      "#14161b",
+      "#1c1e27",
+      "#222530",
+      "#292d3a",
+      "#313646",
+      "#3d4358",
+      "#4f5773",
+      "#95a7ea",
+      "#a7baff",
+      "#b1c1fc",
+      "#e9eefe"
+    ],
+    "sem": {
+      "notable": "#ad3210",
+      "winter": "#078ead",
+      "summer": "#c77434",
+      "passage": "#76254b"
+    },
+    "semd": {
+      "notable": "#f18b71",
+      "winter": "#63bfe1",
+      "summer": "#e7b369",
+      "passage": "#d692bf"
+    },
+    "now": "#f2b036",
+    "nowd": "#ebb353",
+    "seasons": {
+      "winter": "#e6f0fa",
+      "pre": "#f9e9df",
+      "monsoon": "#e5f3e7",
+      "post": "#f6eed8"
+    },
+    "seasonsd": {
+      "winter": "#18232d",
+      "pre": "#2d1e14",
+      "monsoon": "#18251a",
+      "post": "#272110"
+    }
+  },
+  "kingfisher": {
+    "name": "Kingfisher blue",
+    "story": "The White-throated Kingfisher, seen across India. Brighter and friendlier than indigo.",
+    "sep": 0.113,
+    "n": [
+      "#f9fcff",
+      "#f3f8fb",
+      "#ecf1f4",
+      "#e5eaee",
+      "#dee3e6",
+      "#d5d9dd",
+      "#c8cdd0",
+      "#b5babd",
+      "#7d8184",
+      "#6e7275",
+      "#606467",
+      "#1f2225"
+    ],
+    "nd": [
+      "#0c1012",
+      "#131719",
+      "#1c1f22",
+      "#232729",
+      "#2a2e31",
+      "#33373a",
+      "#404447",
+      "#54595c",
+      "#717579",
+      "#82878a",
+      "#c0c5c9",
+      "#eaeff3"
+    ],
+    "a": [
+      "#fafcfe",
+      "#f2f8fd",
+      "#e9f1f7",
+      "#e0ebf4",
+      "#d5e4f0",
+      "#c7dceb",
+      "#b5d0e5",
+      "#99bfda",
+      "#056190",
+      "#00537c",
+      "#1d6a97",
+      "#012439"
+    ],
+    "ad": [
+      "#0c1012",
+      "#11171a",
+      "#172025",
+      "#1c282f",
+      "#212f38",
+      "#283944",
+      "#304755",
+      "#3e5c6f",
+      "#67b5e1",
+      "#7ac8f5",
+      "#8dcef4",
+      "#ddf2ff"
+    ],
+    "sem": {
+      "notable": "#ad2f22",
+      "winter": "#078ead",
+      "summer": "#c77434",
+      "passage": "#76254b"
+    },
+    "semd": {
+      "notable": "#f18b71",
+      "winter": "#63bfe1",
+      "summer": "#e7b369",
+      "passage": "#d692bf"
+    },
+    "now": "#f2b036",
+    "nowd": "#ebb353",
+    "seasons": {
+      "winter": "#e6f0fa",
+      "pre": "#f9e9df",
+      "monsoon": "#e5f3e7",
+      "post": "#f6eed8"
+    },
+    "seasonsd": {
+      "winter": "#18232d",
+      "pre": "#2d1e14",
+      "monsoon": "#18251a",
+      "post": "#272110"
+    }
+  },
+  "jamun": {
+    "name": "Jamun",
+    "story": "The Indian blackberry. A deep wine-purple on warm paper; unusual and warm.",
+    "sep": 0.1,
+    "n": [
+      "#fffbf8",
+      "#fcf6f1",
+      "#f5efea",
+      "#efe8e3",
+      "#e7e0db",
+      "#ded7d2",
+      "#d1cbc6",
+      "#beb8b3",
+      "#857f7a",
+      "#76706c",
+      "#68625e",
+      "#25211d"
+    ],
+    "nd": [
+      "#130e0b",
+      "#1a1511",
+      "#231e1a",
+      "#2a2521",
+      "#322c28",
+      "#3b3531",
+      "#48423e",
+      "#5d5752",
+      "#7a736e",
+      "#8b8580",
+      "#cac3bd",
+      "#f4ede7"
+    ],
+    "a": [
+      "#fdfbff",
+      "#f8f6fc",
+      "#f2eef7",
+      "#ece7f3",
+      "#e5deef",
+      "#ddd4ea",
+      "#d2c6e2",
+      "#c1b0d7",
+      "#623e87",
+      "#543077",
+      "#715392",
+      "#281938"
+    ],
+    "ad": [
+      "#100f12",
+      "#17151a",
+      "#201d24",
+      "#28242d",
+      "#302b36",
+      "#3a3342",
+      "#483f52",
+      "#5d526b",
+      "#bba0dc",
+      "#ceb3f0",
+      "#cfb8ed",
+      "#f3eaff"
+    ],
+    "sem": {
+      "notable": "#bf3d48",
+      "winter": "#078ead",
+      "summer": "#c17924",
+      "passage": "#76254b"
+    },
+    "semd": {
+      "notable": "#f18b71",
+      "winter": "#63bfe1",
+      "summer": "#e7b369",
+      "passage": "#d692bf"
+    },
+    "now": "#f2b036",
+    "nowd": "#ebb353",
+    "seasons": {
+      "winter": "#e6f0fa",
+      "pre": "#f9e9df",
+      "monsoon": "#e5f3e7",
+      "post": "#f6eed8"
+    },
+    "seasonsd": {
+      "winter": "#18232d",
+      "pre": "#2d1e14",
+      "monsoon": "#18251a",
+      "post": "#272110"
+    }
+  },
+  "teal": {
+    "name": "Deep sea-teal",
+    "story": "A greener, deeper peacock that separates from blue. Natural, calm.",
+    "sep": 0.109,
+    "n": [
+      "#fffbf5",
+      "#faf7f0",
+      "#f3f0e9",
+      "#ece9e3",
+      "#e5e2db",
+      "#dbd8d2",
+      "#cfccc6",
+      "#bbb9b3",
+      "#83807a",
+      "#74716c",
+      "#66635e",
+      "#24211d"
+    ],
+    "nd": [
+      "#110f0b",
+      "#181611",
+      "#211e1a",
+      "#282621",
+      "#302d28",
+      "#393631",
+      "#46433e",
+      "#5b5852",
+      "#77746e",
+      "#898680",
+      "#c7c4bd",
+      "#f1eee7"
+    ],
+    "a": [
+      "#f7fdfd",
+      "#f2f9f8",
+      "#eaf2f1",
+      "#e0eceb",
+      "#d6e6e4",
+      "#c9dedb",
+      "#b7d3d0",
+      "#9bc2be",
+      "#006660",
+      "#045651",
+      "#20716b",
+      "#012825"
+    ],
+    "ad": [
+      "#0c1010",
+      "#121716",
+      "#182120",
+      "#1d2927",
+      "#22312f",
+      "#293b38",
+      "#324946",
+      "#405f5b",
+      "#6cbcb1",
+      "#7fcfc4",
+      "#91d3ca",
+      "#d2f8f2"
+    ],
+    "sem": {
+      "notable": "#a93800",
+      "winter": "#078ead",
+      "summer": "#c77434",
+      "passage": "#4e3680"
+    },
+    "semd": {
+      "notable": "#f18b71",
+      "winter": "#63bfe1",
+      "summer": "#e7b369",
+      "passage": "#d692bf"
+    },
+    "now": "#f2b036",
+    "nowd": "#ebb353",
+    "seasons": {
+      "winter": "#e6f0fa",
+      "pre": "#f9e9df",
+      "monsoon": "#e5f3e7",
+      "post": "#f6eed8"
+    },
+    "seasonsd": {
+      "winter": "#18232d",
+      "pre": "#2d1e14",
+      "monsoon": "#18251a",
+      "post": "#272110"
+    }
+  },
+  "ink": {
+    "name": "Ink & marigold",
+    "story": "No brand hue: ink-black controls, marigold as the signature highlight. Editorial, very modern.",
+    "sep": 0.147,
+    "n": [
+      "#fffbf5",
+      "#faf7f0",
+      "#f3f0ea",
+      "#ede9e3",
+      "#e5e1db",
+      "#dcd8d2",
+      "#cfccc6",
+      "#bcb8b3",
+      "#83807a",
+      "#74716c",
+      "#66635e",
+      "#24211d"
+    ],
+    "nd": [
+      "#120f0b",
+      "#181611",
+      "#211e1a",
+      "#282521",
+      "#302d28",
+      "#393631",
+      "#46433e",
+      "#5b5752",
+      "#78746e",
+      "#898680",
+      "#c7c3bd",
+      "#f2eee7"
+    ],
+    "a": [
+      "#fffbf5",
+      "#faf7f0",
+      "#fdefd2",
+      "#ede9e3",
+      "#f9daa1",
+      "#dcd8d2",
+      "#cfccc6",
+      "#bcb8b3",
+      "#24211d",
+      "#383530",
+      "#24211d",
+      "#24211d"
+    ],
+    "ad": [
+      "#120f0b",
+      "#181611",
+      "#2b2313",
+      "#282521",
+      "#423315",
+      "#393631",
+      "#46433e",
+      "#5b5752",
+      "#f2eee7",
+      "#d4d0ca",
+      "#f2eee7",
+      "#f2eee7"
+    ],
+    "sem": {
+      "notable": "#ad2c3a",
+      "winter": "#34468e",
+      "summer": "#c17924",
+      "passage": "#8670c0"
+    },
+    "semd": {
+      "notable": "#f18b71",
+      "winter": "#63bfe1",
+      "summer": "#e7b369",
+      "passage": "#d692bf"
+    },
+    "now": "#f2b036",
+    "nowd": "#ebb353",
+    "seasons": {
+      "winter": "#e6f0fa",
+      "pre": "#f9e9df",
+      "monsoon": "#e5f3e7",
+      "post": "#f6eed8"
+    },
+    "seasonsd": {
+      "winter": "#18232d",
+      "pre": "#2d1e14",
+      "monsoon": "#18251a",
+      "post": "#272110"
+    }
+  }
+}

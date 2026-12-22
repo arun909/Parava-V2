@@ -1,0 +1,433 @@
+---
+/**
+ * The landing hero: four lines beside a map of India filled with bird photos. Each line has a
+ * scene in the map: birds that live here all year, visitors month by month (a tile empties
+ * when its bird is out of season), all the visitors, and four birds in turn, each with its own best months.
+ *
+ * The scenes play quickly in a loop, all the time. Picking a line jumps to its scene and the loop
+ * carries on from there. Nothing plays by itself with reduced motion, and without JavaScript the
+ * words, buttons and first scene are there. It is always dark, so the photos stand out.
+ *
+ * "In season" counts only the visitors whose national season is known, so fewer than all visitors.
+ * The images are drawn by scripts/hero-collage.ts; the numbers are real (lib/hero-story-data.ts).
+ * The photos' licences need a credit: it is on the About page (#photo-credits), linked in the footer.
+ */
+import { heroStory } from "../lib/hero-story-data";
+import { TILES } from "../lib/hero-tiles";
+import { indiaHeight, indiaPath, indiaWidth, statesPath } from "../lib/india-projection";
+import { monthRuns } from "../lib/migration";
+import { MONTHS } from "../lib/weeks";
+import HeroStats from "./HeroStats.astro";
+import HeroTitle from "./HeroTitle.astro";
+
+const data = heroStory();
+const most = Math.max(1, ...data.byMonth);
+const peak = data.byMonth.indexOf(most);
+const stars = data.stars.map((s) => ({ ...s, best: monthRuns(s.months) }));
+
+// Each line in three parts; the middle one turns yellow while its scene shows
+const scenes = [
+  {
+    line: ["Meet the birds that live here ", "all year", "."],
+    image: "residents",
+    alt: "Map of India filled with photos of birds that live here all year, such as Indian Peafowl, Painted Stork and Great Hornbill.",
+  },
+  {
+    line: ["Know when they ", "come and go", "."],
+    image: null, // the visitors' image, with tiles covered
+    alt: `Map of India filling with visiting birds and emptying again through the year. ${MONTHS[peak]} has the most.`,
+  },
+  {
+    line: ["See who ", "flies in", " for the season."],
+    image: "visitors",
+    alt: "Map of India filled with photos of birds that visit for a season, such as Ruddy Shelduck, Barn Swallow and Amur Falcon.",
+  },
+  {
+    line: ["Find the ", "best time", " to spot them."],
+    image: null, // one image per bird, below
+    alt: `Map of India filled with one bird at a time, each with its best months: ${stars.map((s) => `${s.name}, ${s.best}`).join("; ")}.`,
+  },
+];
+const r = (n: number) => Math.round(n * 10) / 10;
+const viewBox = `0 0 ${r(indiaWidth)} ${r(indiaHeight)}`;
+---
+
+<section class="hero story theme-dark" data-story data-scene="0" data-by-month={JSON.stringify(data.byMonth)}>
+  <div class="hero__content">
+    <HeroTitle />
+    <ol class="story__lines">
+      {
+        scenes.map((s, i) => (
+          <li>
+            <button type="button" class="story__line" aria-current={i === 0 ? "true" : undefined} data-line>
+              <span class="story__n" aria-hidden="true">{i + 1}</span>
+              <span class="story__text">{s.line[0]}<span class="story__key">{s.line[1]}</span>{s.line[2]}</span>
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+
+  <div class="story__stage">
+    <div class="story__map" role="img" aria-label={scenes[0]!.alt} data-map data-alts={JSON.stringify(scenes.map((s) => s.alt))}>
+      {
+        scenes.map(
+          (s, i) =>
+            s.image && (
+              <img
+                class={`story__img story__img--${s.image}`}
+                src={`/hero/${s.image}-1200.webp`}
+                srcset={`/hero/${s.image}-600.webp 600w, /hero/${s.image}-1200.webp 1200w`}
+                sizes="(min-width: 60rem) 40rem, 92vw"
+                width="1200"
+                height={Math.round((indiaHeight / indiaWidth) * 1200)}
+                alt=""
+                loading={i === 0 ? "eager" : "lazy"}
+                fetchpriority={i === 0 ? "high" : "low"}
+                decoding="async"
+              />
+            ),
+        )
+      }
+      {
+        stars.map((s, i) => (
+          <img
+            class:list={["story__img story__img--star", { "is-shown": i === 0 }]}
+            src={`/hero/star-${s.slug}-1200.webp`}
+            srcset={`/hero/star-${s.slug}-600.webp 600w, /hero/star-${s.slug}-1200.webp 1200w`}
+            sizes="(min-width: 60rem) 40rem, 92vw"
+            width="1200"
+            height={Math.round((indiaHeight / indiaWidth) * 1200)}
+            alt=""
+            loading="lazy"
+            fetchpriority="low"
+            decoding="async"
+            data-star
+          />
+        ))
+      }
+      <svg class="story__svg" viewBox={viewBox} aria-hidden="true">
+        <clipPath id="story-india"><path d={indiaPath}></path></clipPath>
+        <g class="story__covers" clip-path="url(#story-india)">
+          {
+            TILES.map(({ box: [x0, y0, x1, y1] }, i) => (
+              <rect
+                x={x0 + 0.25}
+                y={y0 + 0.25}
+                width={x1 - x0 - 0.5}
+                height={y1 - y0 - 0.5}
+                data-months={(data.tileMonths[i] ?? Array(12).fill(true)).map(Number).join("")}
+              />
+            ))
+          }
+        </g>
+        <path class="story__states" d={statesPath}></path>
+        <path class="story__edge" d={indiaPath}></path>
+      </svg>
+    </div>
+
+  </div>
+
+  <div class="story__stats">
+    <HeroStats />
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-story]");
+  if (root) {
+    const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const lines = [...root.querySelectorAll<HTMLButtonElement>("[data-line]")];
+    const covers = [...root.querySelectorAll<SVGRectElement>("[data-months]")];
+    const stars = [...root.querySelectorAll<HTMLElement>("[data-star]")];
+    const map = $<HTMLElement>("[data-map]");
+    const alts = JSON.parse(map.dataset.alts!) as string[];
+    const byMonth = JSON.parse(root.dataset.byMonth!) as number[];
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+    const RESIDENTS = 2000; // ms the first scene stays
+    const VISITORS = 2000; // ms the third scene stays
+    const MONTH = 400; // ms each month stays in the second scene
+    const STAR = 1200; // ms each bird stays in the last scene
+    const YEAR = [6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5];
+    const peak = byMonth.indexOf(Math.max(...byMonth));
+
+    let scene = 0;
+    let step = 0; // in the second and last scenes: the month (a place in YEAR) or the bird shown
+    let started = false;
+    let onScreen = true;
+    let timer = 0;
+
+    function showMonth(m: number) {
+      for (const c of covers) c.classList.toggle("is-empty", c.dataset.months![m] === "0");
+    }
+    function showStar(n: number) {
+      stars.forEach((el, i) => el.classList.toggle("is-shown", i === n));
+    }
+    /** How many steps a scene has; 0 for a still one. */
+    const steps = (i: number) => (i === 1 ? YEAR.length : i === 3 ? stars.length : 0);
+    function showStep() {
+      if (scene === 1) showMonth(YEAR[step]!);
+      if (scene === 3) showStar(step);
+    }
+    function show(i: number) {
+      scene = i;
+      root!.dataset.scene = String(i);
+      lines.forEach((l, n) =>
+        n === i ? l.setAttribute("aria-current", "true") : l.removeAttribute("aria-current"),
+      );
+      map.setAttribute("aria-label", alts[i]!);
+      step = 0;
+      // With reduced motion the year stands still at its fullest month
+      if (i === 1 && still.matches) showMonth(peak);
+      else showStep();
+    }
+    function next() {
+      if (step < steps(scene) - 1) {
+        step++;
+        return showStep();
+      }
+      show((scene + 1) % lines.length); // after the last scene, round to the first
+    }
+    function schedule() {
+      clearTimeout(timer);
+      if (!started || still.matches || !onScreen || document.hidden) return;
+      timer = window.setTimeout(
+        () => {
+          next();
+          schedule();
+        },
+        scene === 0 ? RESIDENTS : scene === 1 ? MONTH : scene === 2 ? VISITORS : STAR,
+      );
+    }
+
+    lines.forEach((l, i) =>
+      l.addEventListener("click", () => {
+        show(i); // and the loop carries on from here
+        schedule();
+      }),
+    );
+    document.addEventListener("visibilitychange", schedule);
+    still.addEventListener("change", schedule);
+    new IntersectionObserver(([e]) => {
+      onScreen = e!.isIntersecting;
+      schedule();
+    }).observe(map);
+
+    // Start once the page has loaded, so the later scenes' images don't slow the first
+    const start = () => {
+      for (const img of map.querySelectorAll("img")) img.loading = "eager";
+      started = true;
+      schedule();
+    };
+    if (document.readyState === "complete") start();
+    else addEventListener("load", start, { once: true });
+  }
+</script>
+
+<style>
+  .story {
+    --hero-word: var(--color-accent); /* only "Discover" is yellow in the headline */
+    --line-bg: #1a3127; /* a tile whose bird is out of season */
+  }
+  /* The headline stays on one line: its size follows the width of its column */
+  .hero__content {
+    width: 100%; /* the container no longer takes its width from the words */
+    container-type: inline-size;
+  }
+  .story :global(.hero-title) {
+    font-size: clamp(1.5rem, 12.5cqi, 5.25rem);
+  }
+  .story__lines {
+    list-style: none;
+    margin: 0 0 var(--space-5);
+    padding: 0;
+  }
+  .story__line {
+    display: flex;
+    gap: 0.7em;
+    width: 100%;
+    padding: 0.7em 0.5em 0.7em 0.6em;
+    border: 0;
+    border-left: 4px solid transparent;
+    background: none;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
+  .story__line:hover {
+    color: var(--color-text);
+  }
+  .story__line[aria-current] {
+    border-left-color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+    color: var(--color-text);
+    font-weight: 700;
+  }
+  /* The current line's words bump up. A transform, so the lines around it don't move; the
+     width leaves room for the bigger words. */
+  .story__text {
+    max-width: 85%;
+    transform-origin: left center;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .story__line[aria-current] .story__text {
+    transform: scale(1.15);
+  }
+  .story__key {
+    transition: color 0.3s ease;
+  }
+  .story__line[aria-current] .story__key {
+    color: var(--color-accent);
+  }
+  .story__line:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .story__n {
+    flex: none;
+    width: 0.7em;
+    font-weight: 700;
+  }
+
+  .story__stage {
+    position: relative;
+    width: 100%;
+    max-width: 34rem;
+    margin-inline: auto;
+  }
+  .story__map {
+    position: relative;
+    aspect-ratio: 1200 / 1312;
+  }
+  .story__img,
+  .story__svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .story__img {
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+  .story[data-scene="0"] .story__img--residents,
+  .story:is([data-scene="1"], [data-scene="2"]) .story__img--visitors,
+  .story[data-scene="3"] .story__img--star.is-shown {
+    opacity: 1;
+  }
+  .story__edge,
+  .story__states {
+    fill: none;
+    stroke: var(--white);
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .story__edge {
+    stroke-width: 1.5;
+  }
+  .story__states {
+    stroke-width: 1;
+    stroke-opacity: 0.6;
+  }
+  .story__covers rect {
+    fill: var(--line-bg);
+    opacity: 0;
+    transition: opacity 0.2s ease; /* shorter than a month's stay (MONTH) */
+  }
+  .story[data-scene="1"] .story__covers .is-empty {
+    opacity: 1;
+  }
+
+  /* Phones and tablets: the map sits behind the words, dimmed so they stay readable */
+  @media (max-width: 59.99rem) {
+    .hero__content,
+    .story__stage {
+      grid-area: 1 / 1;
+    }
+    .hero__content {
+      position: relative;
+      z-index: 1;
+      text-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
+      padding-top: var(--space-4); /* breathing room under the header */
+    }
+    .story__stage {
+      pointer-events: none;
+      filter: brightness(0.32);
+      transform: translateY(var(--space-5)); /* a little lower, behind the lines more than the headline */
+    }
+    .story__stats {
+      grid-area: 2 / 1;
+      min-width: 0; /* lets the counts row scroll instead of widening the page */
+    }
+    /* The key words are yellow in all four lines */
+    .story__key {
+      color: var(--color-accent);
+      font-weight: 700;
+    }
+    /* The current line gets a dark green band, fading out to the right, so it reads over the map */
+    .story__line[aria-current] {
+      background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--green) 85%, black) 0%,
+        color-mix(in srgb, var(--green) 55%, transparent) 70%,
+        transparent 100%
+      );
+    }
+  }
+
+  /* Phones: one line caps the headline at ~45 px, so "birds" drops to a second line and
+     "Discover India's" (~5.6 em wide) fills the column. */
+  @media (max-width: 40rem) {
+    .story :global(.hero-title) {
+      font-size: min(17cqi, 5.25rem);
+    }
+    .story :global(.hero-title__visual) {
+      white-space: normal;
+    }
+    .story :global(.hero-title__lead) {
+      display: block;
+      white-space: nowrap;
+    }
+    .story :global(.hero-title__slot) {
+      margin-left: 0;
+    }
+  }
+
+  @media (min-width: 60rem) {
+    .story.story {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: 1fr auto;
+      height: auto;
+      padding-block: calc(var(--hero-top) + var(--space-4)) var(--space-4);
+    }
+    /* The whole map fits on the screen under the header */
+    .story__stage {
+      width: min(100%, calc((100svh - var(--hero-top) - 4.5rem) * 0.915));
+      max-width: 44rem;
+      margin-inline: auto 0;
+      grid-area: 1 / 2 / span 2;
+    }
+    .story__stats {
+      grid-area: 2 / 1;
+      padding-bottom: var(--space-2);
+    }
+  }
+  @media (min-width: 75rem) {
+    .story.story {
+      grid-template-columns: clamp(34.5rem, 47vw, 41rem) minmax(0, 1fr);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .story * {
+      transition: none !important;
+    }
+  }
+</style>

@@ -1,0 +1,66 @@
+---
+/**
+ * Landing page concept: one question, one answer, one signature. Kingfisher palette, Atkinson +
+ * Anek. Real photos and counts; the migrant curve and the "This week" movements are illustrative.
+ * Hidden; test-only.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import LandingMock from "../../components/wireframe/LandingMock.astro";
+
+const photos: Record<string, string> = {
+  goose: "media/photo/commons-64604161/sm.jpg",
+  crane: "media/photo/commons-180200646/sm.jpg",
+  falcon: "media/photo/commons-39542400/sm.jpg",
+  pitta: "media/photo/inat-5719826/sm.jpg",
+  koel: "media/photo/commons-3745626/sm.jpg",
+  flamingo: "media/photo/commons-148118019/sm.jpg",
+};
+const photoCss = Object.entries(photos)
+  .map(([id, src]) => `.ph-${id}{background-image:url(data:image/jpeg;base64,${readFileSync(join(process.cwd(), "public/data", src)).toString("base64")})}`)
+  .join("\n");
+const fonts =
+  "https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Atkinson+Hyperlegible+Next:ital,wght@0,400..700;1,400&display=swap";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Landing concept · Parava</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href={fonts} />
+    <style set:html={photoCss} />
+    <style is:global>
+      body { margin: 0; font: 16px/1.5 "Atkinson Hyperlegible Next", system-ui, sans-serif; color: #1f2225; background: #e9ecee; }
+      main { max-width: 84rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+      h1.page { font: 650 2rem/1.1 "Anek Latin", sans-serif; font-variation-settings: "wdth" 87.5; margin: 0 0 0.4rem; }
+      .lede { max-width: 62rem; color: #444; margin: 0 0 1.5rem; }
+      .row { display: flex; gap: 1.5rem; overflow-x: auto; padding-bottom: 1rem; align-items: flex-start; }
+      h2.page { font: 650 1.35rem/1.15 "Anek Latin", sans-serif; font-variation-settings: "wdth" 87.5; margin: 2rem 0 0.75rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="/wireframe/">‹ Wireframes</a></p>
+      <h1 class="page">Landing page concept</h1>
+      <p class="lede">
+        One question (what's around me now?), one action (show birds near me), and one memorable
+        element: the year of migration with today marked in marigold. Everything else stays quiet.
+        Real photos and counts; the migrant curve and the "This week" movements are illustrative until
+        the pipeline produces seasonality.
+      </p>
+      <div class="row">
+        <LandingMock hero="ribbon" state="new" label="1 · First visit · year ribbon (recommended)" />
+        <LandingMock hero="ring" state="new" label="2 · First visit · year ring" />
+        <LandingMock hero="ribbon" state="returning" label="3 · Returning visitor, place saved (Kerala)" />
+      </div>
+      <h2 class="page">Desktop · first visit · year ribbon</h2>
+      <div class="row">
+        <LandingMock hero="ribbon" state="new" desktop label="Desktop, 1240 px" />
+      </div>
+    </main>
+  </body>
+</html>

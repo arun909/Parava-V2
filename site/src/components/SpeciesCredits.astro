@@ -1,0 +1,63 @@
+---
+/**
+ * Credits at the foot of the species page for its photo (SpeciesPhoto.astro) and recordings
+ * (SpeciesCalls.astro): author, licence and source, as the licences require. A page that shows
+ * either without a credit beside it must show this.
+ */
+import { PHOTO_SOURCE_NAME, type SpeciesCall, type SpeciesPhoto } from "@parava/shared";
+
+interface Props {
+  photo: SpeciesPhoto | null;
+  calls: SpeciesCall[];
+}
+
+const { photo, calls } = Astro.props;
+const TYPE = { song: "song", call: "call", other: "sound" } as const;
+---
+
+{
+  photo && (
+    <p class="credits muted">
+      Photo: <a href={photo.sourceUrl}>{photo.credit}</a>
+      {", "}
+      {photo.licenceUrl ? (
+        <a href={photo.licenceUrl} rel="license">
+          {photo.licence}
+        </a>
+      ) : (
+        photo.licence
+      )}
+      {" · "}via {PHOTO_SOURCE_NAME[photo.source]}
+    </p>
+  )
+}
+{
+  calls.length > 0 && (
+    <p class="credits muted">
+      {"Sounds: "}
+      {calls.map((c, i) => (
+        <>
+          {i > 0 && "; "}
+          {TYPE[c.type]} by <a href={c.sourceUrl}>{c.credit}</a>
+          {", "}
+          {c.licenceUrl ? (
+            <a href={c.licenceUrl} rel="license">
+              {c.licence}
+            </a>
+          ) : (
+            c.licence
+          )}
+        </>
+      ))}
+      {" · via xeno-canto"}
+    </p>
+  )
+}
+
+<style>
+  .credits {
+    margin: 0;
+    font-size: var(--type-small);
+    text-align: center;
+  }
+</style>

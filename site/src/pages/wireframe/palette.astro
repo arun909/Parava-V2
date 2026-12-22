@@ -1,0 +1,194 @@
+---
+/**
+ * Light-mode palette board: layout-independent comparison of the passing palette options.
+ * Roles, proportions, core elements, and the accent against varied bird photos. Test-only.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import palettes from "../../lib/wireframe-colour.json";
+
+const all = palettes as Record<string, any>;
+const order = ["indigo", "indigo-paper", "kingfisher", "jamun", "teal", "ink"];
+
+// Each photo embedded once as a CSS background (the dev server's public cache may be stale).
+const photos = [
+  { id: "pitta", src: "media/photo/inat-5719826/sm.jpg", name: "Indian Pitta", note: "forest, many colours" },
+  { id: "flamingo", src: "media/photo/commons-148118019/sm.jpg", name: "Greater Flamingo", note: "water, pink" },
+  { id: "koel", src: "media/photo/commons-3745626/sm.jpg", name: "Asian Koel", note: "dark bird" },
+  { id: "hornbill", src: "media/photo/inat-204107436/sm.jpg", name: "Great Hornbill", note: "forest, yellow" },
+];
+const photoCss = photos
+  .map((p) => {
+    const b64 = readFileSync(join(process.cwd(), "public/data", p.src)).toString("base64");
+    return `.ph-${p.id}{background-image:url(data:image/jpeg;base64,${b64})}`;
+  })
+  .join("\n");
+
+const roles = (p: any) => [
+  { role: "Page background", hex: p.n[0] },
+  { role: "Card / surface", hex: "#ffffff" },
+  { role: "Subtle fill", hex: p.n[2] },
+  { role: "Border", hex: p.n[5] },
+  { role: "Muted text", hex: p.n[10] },
+  { role: "Ink (text)", hex: p.n[11] },
+  { role: "Accent tint", hex: p.a[2] },
+  { role: "Accent", hex: p.a[8] },
+  { role: "Accent text", hex: p.a[10] },
+];
+const meaning = (p: any) => [
+  { role: "Now", hex: p.now },
+  { role: "Notable", hex: p.sem.notable },
+  { role: "Winter", hex: p.sem.winter },
+  { role: "Summer", hex: p.sem.summer },
+  { role: "Passage", hex: p.sem.passage },
+];
+const fonts =
+  "https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Atkinson+Hyperlegible+Next:ital,wght@0,400..700;1,400&display=swap";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Light palette board · Parava</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href={fonts} />
+    <style set:html={photoCss} />
+    <style is:global>
+      body { margin: 0; font: 16px/1.5 "Atkinson Hyperlegible Next", system-ui, sans-serif; color: #1a1a1a; background: #e9e9e6; }
+      main { max-width: 96rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+      h1, h2 { font-family: "Anek Latin", sans-serif; font-variation-settings: "wdth" 87.5; font-weight: 650; line-height: 1.1; }
+      h1 { font-size: 2rem; margin: 0 0 0.4rem; }
+      .lede { max-width: 62rem; color: #444; margin: 0 0 1.5rem; }
+      .board { background: var(--bg); color: var(--ink); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.5rem; display: grid; grid-template-columns: 19rem 1fr; gap: 1.5rem; }
+      .board h2 { font-size: 1.7rem; margin: 0; }
+      .story { margin: 0.3rem 0 0.75rem; color: var(--muted); font-size: 0.95rem; }
+      .sep { font-size: 0.8rem; color: var(--muted); }
+      .ratio { display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin: 1rem 0 0.3rem; border: 1px solid var(--border); }
+      .ratio-l { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+      .sw { display: grid; grid-template-columns: 1.6rem 1fr auto; gap: 0.15rem 0.5rem; align-items: center; font-size: 12px; margin-top: 1rem; }
+      .sw i { width: 1.6rem; height: 1.2rem; border-radius: 4px; border: 1px solid rgb(0 0 0 / 0.08); }
+      .sw code { color: var(--muted); font-size: 11px; }
+      .sw .gap { grid-column: 1 / -1; height: 0.4rem; }
+      .kit { display: grid; gap: 1rem; }
+      .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; }
+      .label { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 0.5rem; letter-spacing: 0.01em; }
+      .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+      .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 10px; font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid var(--border-strong); color: var(--ink); background: #fff; }
+      .btn--p { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+      .btn--t { background: var(--accent-tint); border-color: transparent; color: var(--accent-text); }
+      .chip { padding: 0.3rem 0.8rem; border-radius: 999px; border: 1px solid var(--border-strong); font-size: 13px; }
+      .chip--on { background: var(--accent-tint2); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+      .now { display: inline-block; padding: 0.05rem 0.55rem; border-radius: 999px; background: var(--now); color: #1a1a1a; font-size: 12px; font-weight: 700; }
+      .notable { display: inline-flex; gap: 0.3rem; padding: 0.1rem 0.6rem; border-radius: 999px; border: 1px solid var(--notable); color: var(--notable); font-size: 12.5px; font-weight: 600; }
+      .text { font-size: 16px; margin: 0; max-width: 36rem; }
+      .text a { color: var(--accent-text); }
+      .status { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 13px; }
+      .status b { font-size: 12px; margin-right: 0.25rem; }
+      .legend { display: flex; align-items: center; gap: 3px; font-size: 12px; color: var(--muted); }
+      .legend i { width: 34px; height: 12px; border-radius: 2px; }
+      .photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; }
+      .tile { border-radius: 10px; overflow: hidden; background: #fff; border: 1px solid var(--border); }
+      .tile .img { aspect-ratio: 4 / 3; background-size: cover; background-position: center; position: relative; }
+      .tile .img .now { position: absolute; left: 0.5rem; top: 0.5rem; }
+      .tile .meta { padding: 0.55rem 0.7rem; }
+      .tile .nm { font-family: "Anek Latin", sans-serif; font-variation-settings: "wdth" 87.5; font-weight: 650; font-size: 1.15rem; line-height: 1.15; }
+      .tile .sub { font-size: 12px; color: var(--muted); }
+      .tile .act { display: flex; justify-content: space-between; align-items: center; margin-top: 0.4rem; font-size: 13px; }
+      .tile .act a { color: var(--accent-text); font-weight: 600; text-decoration: none; }
+      .tile .act span { color: var(--muted); }
+      @media (max-width: 1100px) { .board { grid-template-columns: 1fr; } .photos { grid-template-columns: repeat(2, 1fr); } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="/wireframe/">‹ Wireframes</a></p>
+      <h1>Light palette board</h1>
+      <p class="lede">
+        Light mode only, and no page layout: just the colour roles, their proportion, the elements every
+        layout will have, and the accent next to four very different bird photos. Pick the one whose
+        accent sits best beside the birds and feels most like Parava.
+      </p>
+      {
+        order.map((k) => {
+          const p = all[k];
+          const v = [
+            `--bg:${p.n[0]}`, `--border:${p.n[5]}`, `--border-strong:${p.n[7]}`, `--muted:${p.n[10]}`, `--ink:${p.n[11]}`,
+            `--accent:${p.a[8]}`, `--accent-text:${p.a[10]}`, `--accent-tint:${p.a[2]}`, `--accent-tint2:${p.a[4]}`,
+            `--on-accent:${k === "ink" ? p.n[0] : "#ffffff"}`, `--now:${p.now}`, `--notable:${p.sem.notable}`,
+            `--winter:${p.sem.winter}`, `--summer:${p.sem.summer}`, `--passage:${p.sem.passage}`,
+          ].join(";");
+          const density = [p.a[3], p.a[5], p.a[7], p.a[8], p.a[11]];
+          return (
+            <section class="board" style={v}>
+              <div>
+                <h2>{p.name}</h2>
+                <p class="story">{p.story}</p>
+                <span class="sep">Colour-blind separation {p.sep} (passes at 0.1)</span>
+                <div class="ratio" aria-hidden="true">
+                  <span style={`flex:60;background:${p.n[0]}`} />
+                  <span style="flex:12;background:#fff" />
+                  <span style={`flex:18;background:${p.n[11]}`} />
+                  <span style={`flex:8;background:${k === "ink" ? p.now : p.a[8]}`} />
+                  <span style={`flex:2;background:${p.sem.notable}`} />
+                </div>
+                <div class="ratio-l"><span>60 neutral</span><span>30 text and structure</span><span>~10 accent</span></div>
+                <div class="sw">
+                  {roles(p).map((r) => (<><i style={`background:${r.hex}`} /><span>{r.role}</span><code>{r.hex}</code></>))}
+                  <span class="gap" />
+                  {meaning(p).map((r) => (<><i style={`background:${r.hex}`} /><span>{r.role}</span><code>{r.hex}</code></>))}
+                </div>
+              </div>
+              <div class="kit">
+                <div class="card">
+                  <div class="label">Actions</div>
+                  <div class="row">
+                    <a class="btn btn--p" href="#">Where to see it</a>
+                    <a class="btn" href="#">☆ Watch</a>
+                    <a class="btn btn--t" href="#">Open map</a>
+                    <span class="chip chip--on">Winter visitors</span>
+                    <span class="chip">Endemic</span>
+                    <span class="now">Now</span>
+                    <span class="notable">✱ Notable</span>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="label">Reading</div>
+                  <p class="text">
+                    <strong>Likely</strong> in Rajasthan this week. Reported 41 times at 18 places in the last
+                    30 days, most recently at <a href="#">Keoladeo National Park</a>. See the <a href="#">method</a>
+                    and <a href="#">sources</a>.
+                  </p>
+                  <div class="row" style="margin-top:0.75rem; justify-content:space-between">
+                    <div class="status">
+                      <span><b>●</b>Resident</span>
+                      <span><b style="color:var(--winter)">▼</b>Winter</span>
+                      <span><b style="color:var(--summer)">▲</b>Summer</span>
+                      <span><b style="color:var(--passage)">◆</b>Passage</span>
+                      <span><b style="color:var(--notable)">✱</b>Vagrant</span>
+                    </div>
+                    <div class="legend">Fewer {density.map((c) => <i style={`background:${c}`} />)} More</div>
+                  </div>
+                </div>
+                <div class="photos">
+                  {photos.map((ph, i) => (
+                    <div class="tile">
+                      <div class={`img ph-${ph.id}`}>{i === 0 && <span class="now">Now</span>}</div>
+                      <div class="meta">
+                        <div class="nm">{ph.name}</div>
+                        <div class="sub">{ph.note}</div>
+                        <div class="act"><a href="#">Where to see it →</a><span>☆</span></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          );
+        })
+      }
+    </main>
+  </body>
+</html>

@@ -1,0 +1,639 @@
+---
+/**
+ * About Parava: what it is, how the answers are made, where the data comes from, how to bird
+ * kindly, and the photo credits (the licences require them; the footer links to each part by id).
+ *
+ * Dark, like the landing page. Each section is a numbered stop; the hero's buttons jump to them.
+ * (A dashed "flight path" with a bird flying down it on scroll was tried and removed.)
+ *
+ * Only describe what the site does today. Counts are read at build time.
+ */
+import Base from "../layouts/Base.astro";
+import { heroStory } from "../lib/hero-story-data";
+import { sightingsUpdated } from "../lib/near-data";
+import { sensitiveSpecies } from "../lib/data";
+import { socials } from "../lib/nav";
+import CoffeeButton from "../components/CoffeeButton.astro";
+
+const { credits } = heroStory();
+const updated = sightingsUpdated();
+const nSensitive = sensitiveSpecies().size;
+
+const steps = [
+  { n: "01", title: "Birders go <em>out</em>", text: "Thousands of people across India watch birds and note every species they see." },
+  { n: "02", title: "They <em>share</em> lists", text: "Those lists go to eBird, where local reviewers check the unusual ones." },
+  { n: "03", title: "We <em>count</em>", text: "Parava reads millions of checked records and works out where and when each bird turns up." },
+  { n: "04", title: "You <em>see</em> it", text: "As plain answers: which birds are in your district, and where the migrants are now." },
+];
+
+const answers = [
+  {
+    label: "Districts",
+    href: "/districts/",
+    title: "Which birds are in my district?",
+    text: "From complete checklists only: lists where the birder noted every bird they could name. A bird's share is how many of those lists include it, month by month.",
+  },
+  {
+    label: "Migration",
+    href: "/migration/",
+    title: "Where are the migrants now?",
+    text: "Dots are the latest reports from the last 7 or 30 days, asked of eBird when you pick a bird. Routes are drawn from where the bird has been recorded through the year.",
+  },
+  {
+    label: "This week",
+    href: "/migration/",
+    title: "Who is arriving or leaving?",
+    text: "Each migrant's usual weeks of arrival and departure in India, found from many years of lists, set against today's date.",
+  },
+  {
+    label: "Species",
+    href: "/species/",
+    title: "What is this bird like?",
+    text: "Photos, calls, size, local names and where and when it is seen, gathered on one page for every bird in India.",
+  },
+];
+
+const caveats = [
+  { title: "No report is not no bird", text: "Some districts have very few birders. A bird missing there may simply not have been seen yet." },
+  { title: "Some birds are hidden", text: `${nSensitive} species at risk from trapping or disturbance are kept out of eBird's data where they are sensitive. We show none of their spots.` },
+];
+
+const sources = [
+  { name: "eBird", href: "https://ebird.org/india", use: "Sightings, seasons and recent reports", note: "eBird Basic Dataset and API, Cornell Lab of Ornithology" },
+  { name: "GBIF", href: "https://www.gbif.org/", use: "Migration routes", note: "Occurrence maps, GBIF.org" },
+  { name: "iNaturalist", href: "https://www.inaturalist.org/", use: "Photos", note: "Each photo credited with its licence" },
+  { name: "Wikimedia Commons", href: "https://commons.wikimedia.org/", use: "Photos", note: "Each photo credited with its licence" },
+  { name: "xeno-canto", href: "https://xeno-canto.org/", use: "Songs and calls", note: "Played from xeno-canto, credited per recording" },
+  { name: "Wikidata", href: "https://www.wikidata.org/", use: "Names in Indian languages", note: "CC0, not yet reviewed" },
+  { name: "AVONET", href: "https://doi.org/10.1111/ele.13898", use: "Body size and way of life", note: "Tobias et al. 2022" },
+  { name: "State of India's Birds", href: "https://stateofindiasbirds.in/", use: "Whether a bird is growing or declining", note: "SoIB 2023" },
+  { name: "Survey of India", href: "https://surveyofindia.gov.in/", use: "India's borders, states and districts", note: "With Natural Earth outside India" },
+  { name: "OpenFreeMap", href: "https://openfreemap.org/", use: "Base map", note: "© OpenStreetMap contributors" },
+];
+
+const ethics = [
+  { title: "The bird comes first", text: "Keep your distance. If a bird changes what it is doing because of you, you are too close." },
+  { title: "Go easy on playback", text: "Calls on Parava are for learning. Playing them in the field can stress birds, more so in the breeding season. Never at nests." },
+  { title: "Keep nests and roosts secret", text: "Don't post where rare birds nest or roost. Parava never shows the places of sensitive species." },
+  { title: "Respect people and places", text: "Ask before entering private land, follow the rules of reserves, and leave no trace." },
+];
+
+const stops = [
+  { id: "story", n: "01", label: "Story" },
+  { id: "method", n: "02", label: "How it works" },
+  { id: "sources", n: "03", label: "Sources" },
+  { id: "ethics", n: "04", label: "Ethics" },
+  { id: "photo-credits", n: "05", label: "Credits" },
+];
+---
+
+<Base title="About" description="What Parava is, how it works and where its data comes from." dark wide>
+  <div class="about">
+    <header class="intro">
+      <p class="kicker">About Parava</p>
+      <h1><span>A free guide to the <em>birds of India</em>.</span> <span>Built from what birders see.</span></h1>
+      <nav class="jump" aria-label="On this page">
+        {stops.map((f) => <a href={`#${f.id}`}><span>{f.n}</span>{f.label}</a>)}
+      </nav>
+    </header>
+
+    <div>
+      <section id="story" class="stop">
+        <p class="stop__n">01 · Story</p>
+        <h2>Made by <em>birders</em>, for anyone curious</h2>
+        <div class="story">
+          <p class="story__big">
+            We are a small team of birdwatchers and tech people. We kept asking simple questions:
+            what can I see near home this month? Have the ducks arrived yet? Nothing answered them
+            plainly, so we built Parava.
+          </p>
+          <div class="social">
+            <span class="social__label">Connect with us</span>
+            <ul>
+              {
+                socials.map((s) => (
+                  <li>
+                    <a href={s.href} {...(s.href.startsWith("http") ? { rel: "noopener me", target: "_blank" } : {})}>
+                      <span>{s.name}</span>
+                      {s.handle}
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+            <CoffeeButton />
+          </div>
+        </div>
+      </section>
+
+      <section id="method" class="stop">
+        <p class="stop__n">02 · How it works</p>
+        <h2>From a birder's notebook to <em>your screen</em></h2>
+        <ol class="steps">
+          {
+            steps.map((s) => (
+              <li>
+                <span class="steps__n">{s.n}</span>
+                <h3 set:html={s.title} />
+                <p>{s.text}</p>
+              </li>
+            ))
+          }
+        </ol>
+
+        <h3 class="sub">What each answer is made of</h3>
+        <ul class="answers">
+          {
+            answers.map((a) => (
+              <li>
+                <a href={a.href}>
+                  <span class="answers__label">{a.label}</span>
+                  <strong>{a.title}</strong>
+                  <span class="answers__text">{a.text}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+
+        <h3 class="sub">Read it like a birder</h3>
+        <ul class="caveats">
+          {
+            caveats.map((c) => (
+              <li>
+                <strong>{c.title}</strong>
+                <p>{c.text}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section id="sources" class="stop">
+        <p class="stop__n">03 · Sources</p>
+        <h2>Standing on the shoulders of <em>open data</em></h2>
+        <p class="stop__lede">
+          Parava publishes only results worked out from these sources, never their raw records.
+          {updated && <> Sightings last updated {updated}.</>}
+        </p>
+        <ul class="sources">
+          {
+            sources.map((s) => (
+              <li>
+                <a href={s.href} rel="noopener">{s.name}</a>
+                <span class="sources__use">{s.use}</span>
+                <span class="sources__note">{s.note}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section id="ethics" class="stop">
+        <p class="stop__n">04 · Birding ethics</p>
+        <h2>Watch birds <em>kindly</em></h2>
+        <ol class="ethics">
+          {
+            ethics.map((e, i) => (
+              <li>
+                <span class="ethics__n">{i + 1}</span>
+                <div>
+                  <strong>{e.title}</strong>
+                  <p>{e.text}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <section id="photo-credits" class="stop">
+        <p class="stop__n">05 · Photo credits</p>
+        <h2>The <em>photographers</em> behind the home page</h2>
+        <p class="stop__lede">Photos in the home page's map are cropped to fit, and some backgrounds are extended.</p>
+        <details class="credits">
+          <summary>Show all {credits.length} credits</summary>
+          <ul>
+            {
+              credits.map(({ name, photo, source }) => (
+                <li>
+                  <a href={photo.sourceUrl} rel="noopener">{name}</a>
+                  <span>
+                    {photo.credit},{" "}
+                    {photo.licenceUrl ? <a href={photo.licenceUrl} rel="noopener license">{photo.licence}</a> : photo.licence},
+                    via {source}
+                  </span>
+                </li>
+              ))
+            }
+          </ul>
+        </details>
+      </section>
+    </div>
+
+  </div>
+</Base>
+
+
+<style>
+  .about {
+    width: 100%;
+    padding-block: var(--space-4) var(--space-5);
+  }
+  .about :global(em) {
+    color: var(--color-accent);
+    font-style: normal;
+  }
+  h1,
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    line-height: 1.05;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  .kicker,
+  .stop__n,
+  .answers__label {
+    margin: 0;
+    color: var(--color-support);
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Hero ---------- */
+  .intro {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    text-align: center;
+    padding-block: clamp(2rem, 6vw, 5rem) clamp(2.5rem, 6vw, 4.5rem);
+    overflow: hidden;
+    border-bottom: 1px solid var(--color-border-strong);
+  }
+  .intro h1 {
+    position: relative;
+    max-width: none;
+    font-size: clamp(2.25rem, 1.5rem + 3vw, 4.25rem);
+  }
+  /* One sentence a line */
+  .intro h1 span {
+    display: block;
+  }
+  .jump {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+  }
+  .jump a {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: baseline;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-text);
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+  .jump a:hover {
+    border-color: var(--color-accent);
+  }
+  .jump span {
+    color: var(--color-support);
+    font-size: 0.75rem;
+  }
+
+  .stop {
+    position: relative;
+    display: grid;
+    gap: var(--space-3);
+    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+    scroll-margin-top: var(--space-4);
+  }
+  .stop + .stop {
+    border-top: 1px solid var(--color-border-strong);
+  }
+  .stop h2 {
+    max-width: 18em;
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+  }
+  .stop__lede {
+    max-width: 40rem;
+    margin: 0;
+    color: var(--color-text-muted);
+    line-height: 1.55;
+  }
+  .sub {
+    margin: var(--space-4) 0 0;
+    color: var(--color-text);
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  ul,
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    margin: 0;
+  }
+
+  /* ---------- Story ---------- */
+  .story {
+    display: grid;
+    gap: var(--space-4);
+    align-items: center;
+  }
+  .story__big {
+    max-width: 34rem;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 1.1875rem;
+    line-height: 1.6;
+  }
+
+  .social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    align-items: center;
+  }
+  .social__label {
+    color: var(--color-support);
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .social ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .social a {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: baseline;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-text);
+    font-size: 0.9375rem;
+    text-decoration: none;
+  }
+  .social a:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+  .social a span {
+    color: var(--color-support);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Steps ---------- */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    counter-reset: step;
+  }
+  .steps li {
+    position: relative;
+    padding: var(--space-4) var(--space-4) var(--space-4) 0;
+  }
+  .steps li + li {
+    padding-left: var(--space-4);
+    border-left: 1px solid var(--color-support);
+  }
+  .steps__n {
+    display: block;
+    margin-bottom: var(--space-2);
+    color: var(--color-accent);
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    line-height: 1;
+  }
+  .steps h3 {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 500;
+    text-transform: uppercase;
+  }
+  .steps p {
+    margin: 0;
+    color: var(--color-text-muted);
+    line-height: 1.5;
+  }
+
+  /* ---------- Answers ---------- */
+  .answers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1px;
+    background: var(--color-border);
+    border: 1px solid var(--color-border);
+  }
+  .answers a {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    height: 100%;
+    padding: var(--space-4);
+    background: var(--color-background);
+    color: var(--color-text);
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .answers a:hover {
+    background: var(--color-surface-hover);
+  }
+  .answers strong {
+    font-size: 1.125rem;
+    line-height: 1.3;
+  }
+  .answers a:hover strong {
+    color: var(--color-accent);
+  }
+  .answers__text {
+    color: var(--color-text-muted);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  /* ---------- Caveats ---------- */
+  .caveats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: var(--space-3);
+  }
+  .caveats li {
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    border-left: 3px solid var(--color-accent);
+  }
+  .caveats p {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-muted);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  /* ---------- Sources: one row of cards that scrolls sideways ---------- */
+  .sources {
+    display: flex;
+    gap: var(--space-3);
+    overflow-x: auto;
+    padding-bottom: var(--space-3);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-dark-strong) transparent;
+    -webkit-overflow-scrolling: touch;
+    /* A fade on the right edge hints there are more cards */
+    mask-image: linear-gradient(90deg, #000 88%, transparent);
+  }
+  .sources li {
+    position: relative;
+    flex: 0 0 15rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-height: 11rem;
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    scroll-snap-align: start;
+    transition:
+      border-color 0.15s,
+      background 0.15s;
+  }
+  .sources li:hover {
+    background: var(--color-surface-hover);
+    border-color: var(--color-accent);
+  }
+  .sources a {
+    color: var(--color-text);
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    line-height: 1.1;
+    text-decoration: none;
+  }
+  /* The whole card is the link */
+  .sources a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .sources li:hover a {
+    color: var(--color-accent);
+  }
+  .sources__use {
+    color: var(--color-text);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+  .sources__note {
+    margin-top: auto;
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-soft);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+  @media (max-width: 59.99rem) {
+    .sources li {
+      flex-basis: 13.5rem;
+    }
+  }
+
+  /* ---------- Ethics ---------- */
+  .ethics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: var(--space-4) var(--space-5);
+  }
+  .ethics li {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+  }
+  .ethics__n {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    clip-path: polygon(0.6rem 0, 100% 0, 100% calc(100% - 0.6rem), calc(100% - 0.6rem) 100%, 0 100%, 0 0.6rem);
+  }
+  .ethics strong {
+    font-size: 1.125rem;
+  }
+  .ethics p {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-muted);
+    line-height: 1.5;
+  }
+
+  /* ---------- Credits ---------- */
+  .credits summary {
+    width: fit-content;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--color-border-strong);
+    cursor: pointer;
+    font-size: 0.9375rem;
+  }
+  .credits summary:hover {
+    border-color: var(--color-accent);
+  }
+  .credits ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-3);
+  }
+  .credits li {
+    display: grid;
+    padding-block: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+    font-size: 0.875rem;
+  }
+  .credits li > a {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+  .credits span {
+    color: var(--color-text-soft);
+  }
+  .credits span a {
+    color: var(--color-text-muted);
+  }
+
+  /* ---------- Phones and tablets ---------- */
+  @media (max-width: 59.99rem) {
+    .steps li,
+    .steps li + li {
+      padding: var(--space-3) 0;
+      border-left: 0;
+      border-top: 1px solid var(--color-support);
+    }
+    .steps li:first-child {
+      border-top: 0;
+    }
+    .story__big {
+      font-size: 1.0625rem;
+    }
+  }
+</style>

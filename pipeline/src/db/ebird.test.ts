@@ -335,6 +335,8 @@ const OBS_HEADER = [
   "SAMPLING EVENT IDENTIFIER",
   "APPROVED",
   "REVIEWED",
+  "BREEDING CODE",
+  "BREEDING CATEGORY",
 ];
 // EBD lines end with a trailing tab
 const tsv = (header: string[], rows: Record<string, string>[]) =>
@@ -390,13 +392,24 @@ function writeEbd() {
     "SCIENTIFIC NAME": sci,
     "OBSERVATION COUNT": count,
     APPROVED: approved,
+    REVIEWED: "0",
     "EXOTIC CODE": exotic,
   });
   writeFileSync(
     join(dir, "ebd_IN_relOct-2026.txt"),
     tsv(OBS_HEADER, [
-      obs("S1", "species", "Fixtura synthetica1", "3"),
-      obs("S1", "issf", "Fixtura synthetica1", "X"), // subspecies record: rolls up, count unknown
+      {
+        ...obs("S1", "species", "Fixtura synthetica1", "3"),
+        "BREEDING CODE": "S ",
+        "BREEDING CATEGORY": "C2",
+      },
+      // subspecies record: rolls up, count unknown; its higher breeding category wins
+      {
+        ...obs("S1", "issf", "Fixtura synthetica1", "X"),
+        "BREEDING CODE": "NY",
+        "BREEDING CATEGORY": "C4",
+        REVIEWED: "1",
+      },
       obs("S1", "species", "Fixtura synthetica2", "2"),
       obs("S2", "species", "Fixtura synthetica2", "2", "0"), // not approved
       obs("S3", "spuh", "Fixtura sp.", "1"),
@@ -473,10 +486,175 @@ describe("eBird Basic Dataset", () => {
     expect(errorsOf(await allChecks(p))).toEqual([]);
   });
 
+  test("fills group_key, era, rate_ok, breeding code and reviewed", async () => {
+    writeEbd();
+    await load(p, "ebird-ebd", "ebird-ebd-fixture", quiet);
+    expect(
+      await query(
+        "derived",
+        "SELECT list_id, group_key, era, rate_ok FROM ebd_checklist ORDER BY 1",
+      ),
+    ).toEqual([
+      { list_id: "S1", group_key: "G1", era: "dense", rate_ok: true },
+      { list_id: "S2", group_key: "G1", era: "dense", rate_ok: true },
+      { list_id: "S3", group_key: "S3", era: "dense", rate_ok: false }, // incomplete
+    ]);
+    expect(
+      await query(
+        "derived",
+        "SELECT list_id, taxon_id, breeding_code, reviewed FROM ebd_observation ORDER BY 1, 2",
+      ),
+    ).toEqual([
+      { list_id: "S1", taxon_id: "pv00001", breeding_code: "NY", reviewed: true },
+      { list_id: "S1", taxon_id: "pv00002", breeding_code: null, reviewed: false },
+      { list_id: "S2", taxon_id: "pv00002", breeding_code: null, reviewed: false },
+    ]);
+    expect(await one("derived", "SELECT notes FROM source_load")).toMatch(
+      /^Checklists from the sampling event file/,
+    );
+  });
+
   test("reloading a release replaces its rows", async () => {
     writeEbd();
     await load(p, "ebird-ebd", "ebird-ebd-fixture", quiet);
     await load(p, "ebird-ebd", "ebird-ebd-fixture", quiet);
     expect(await one("derived", "SELECT count(*) FROM ebd_checklist")).toBe("3");
+  });
+});
+
+// An EBD download without the sampling event file: every observation row carries its
+// checklist's columns, as in the real observation file.
+const FULL_OBS_HEADER = [...OBS_HEADER, ...SAMPLING_HEADER.filter((h) => !OBS_HEADER.includes(h))];
+
+function writeObservationsOnly(rows: Record<string, string>[]) {
+  const dir = join(src, "ebird-ebd", "obs-only");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "ebd_IN_200001_202612_smp_relOct-2026.txt"), tsv(FULL_OBS_HEADER, rows));
+  addRelease({
+    release_id: "ebird-ebd-obs-only",
+    source_id: "ebird-ebd",
+    version: "fixture",
+    published: null,
+    status: "final",
+    format: "ebd",
+    file: "ebird-ebd/obs-only",
+    sha256: null,
+  });
+}
+
+/** One observation row with its checklist's columns; `list` overrides the checklist's. */
+const row = (
+  id: string,
+  sci: string,
+  list: Record<string, string> = {},
+  obs: Record<string, string> = {},
+): Record<string, string> => ({
+  "SAMPLING EVENT IDENTIFIER": id,
+  "STATE CODE": "IN-KL",
+  "COUNTY CODE": "IN-KL-ER",
+  "OBSERVATION DATE": "2024-01-10",
+  LATITUDE: "10.13",
+  LONGITUDE: "76.7",
+  "OBSERVER ID": "obsr1",
+  "PROTOCOL TYPE": "Traveling",
+  "DURATION MINUTES": "60",
+  "EFFORT DISTANCE KM": "1.5",
+  "ALL SPECIES REPORTED": "1",
+  CATEGORY: "species",
+  "SCIENTIFIC NAME": sci,
+  "OBSERVATION COUNT": "1",
+  APPROVED: "1",
+  REVIEWED: "0",
+  ...list,
+  ...obs,
+});
+
+describe("eBird Basic Dataset without the sampling event file", () => {
+  test("builds checklists from the observation file and fills group_key, era and rate_ok", async () => {
+    const sp = "Fixtura synthetica1";
+    writeObservationsOnly([
+      row("S1", sp, { "GROUP IDENTIFIER": "G1" }),
+      row("S1", "Fixtura synthetica2", { "GROUP IDENTIFIER": "G1" }), // same checklist, once
+      row("S2", sp, { "GROUP IDENTIFIER": "G1" }), // shared copy of S1
+      row("S3", sp, {
+        "OBSERVATION DATE": "2010-05-01",
+        "PROTOCOL TYPE": "Stationary",
+        "EFFORT DISTANCE KM": "",
+      }),
+      row("S4", sp, { "OBSERVATION DATE": "2016-05-01", "PROTOCOL TYPE": "Incidental" }),
+      row("S5", sp, { "OBSERVATION DATE": "2013-12-31", "DURATION MINUTES": "301" }),
+      row("S6", sp, { "OBSERVATION DATE": "2014-01-01", "EFFORT DISTANCE KM": "10.5" }),
+      row("S7", sp, { "OBSERVATION DATE": "2019-12-31", "ALL SPECIES REPORTED": "0" }),
+      row("S8", sp, { "OBSERVATION DATE": "2020-01-01", LATITUDE: "", LONGITUDE: "" }),
+      row("S9", sp, {
+        "PROTOCOL TYPE": "Area",
+        "DURATION MINUTES": "300",
+        "EFFORT DISTANCE KM": "10",
+      }),
+      row("S12", sp, { "PROTOCOL TYPE": "" }), // no protocol: not rate-usable
+      row("S10", sp, { "STATE CODE": "XX-YY" }), // unknown state -> skipped
+      row("S11", sp, { "OBSERVATION DATE": "" }), // no date -> skipped
+    ]);
+    const logged: string[] = [];
+    await load(p, "ebird-ebd", "ebird-ebd-obs-only", (s) => logged.push(s));
+    expect(
+      await query(
+        "derived",
+        "SELECT list_id, group_key, era, rate_ok, complete FROM ebd_checklist ORDER BY length(list_id), list_id",
+      ),
+    ).toEqual([
+      { list_id: "S1", group_key: "G1", era: "dense", rate_ok: true, complete: true },
+      { list_id: "S2", group_key: "G1", era: "dense", rate_ok: true, complete: true },
+      { list_id: "S3", group_key: "S3", era: "sparse", rate_ok: true, complete: true },
+      { list_id: "S4", group_key: "S4", era: "growing", rate_ok: false, complete: true },
+      { list_id: "S5", group_key: "S5", era: "sparse", rate_ok: false, complete: true },
+      { list_id: "S6", group_key: "S6", era: "growing", rate_ok: false, complete: true },
+      { list_id: "S7", group_key: "S7", era: "growing", rate_ok: false, complete: false },
+      { list_id: "S8", group_key: "S8", era: "dense", rate_ok: false, complete: true },
+      { list_id: "S9", group_key: "S9", era: "dense", rate_ok: true, complete: true },
+      { list_id: "S12", group_key: "S12", era: "dense", rate_ok: false, complete: true },
+    ]);
+    expect(await one("derived", "SELECT count(*) FROM ebd_observation")).toBe("11");
+    expect(logged.join("\n")).toContain(
+      "skipped 0 with no id, 1 with no date, 1 in no known state",
+    );
+    const notes = String(await one("derived", "SELECT notes FROM source_load"));
+    expect(notes).toContain("Observations only");
+    expect(notes).toContain("complete checklists that reported no species are missing");
+    expect(await one("derived", "SELECT file_name FROM source_load")).toBe(
+      "ebd_IN_200001_202612_smp_relOct-2026.txt",
+    );
+    expect(errorsOf(await allChecks(p))).toEqual([]);
+  });
+
+  test("matches on taxon concept id first, then on name; forms follow their species", async () => {
+    const at = (concept: string, category = "species") => ({
+      "TAXON CONCEPT ID": concept,
+      CATEGORY: category,
+    });
+    writeObservationsOnly([
+      row("S1", "Renamus synthetica4", {}, at("avibase-4")), // new genus, same concept: pv00004
+      row("S1", "Renamus synthetica4", {}, at("avibase-4AA", "issf")), // its subspecies follows it
+      row("S1", "Fixtura synthetica5", {}, at("avibase-6")), // concept and name disagree: concept wins
+      row("S1", "Fixtura synthetica1", {}, at("avibase-NEW")), // concept changed (a split): by name
+      row("S1", "Novus nomen", {}, at("avibase-NONE")), // neither: unmatched
+    ]);
+    const logged: string[] = [];
+    await load(p, "ebird-ebd", "ebird-ebd-obs-only", (s) => logged.push(s));
+    expect(
+      await query("derived", "SELECT taxon_id, how_many FROM ebd_observation ORDER BY 1"),
+    ).toEqual([
+      { taxon_id: "pv00001", how_many: 1 },
+      { taxon_id: "pv00004", how_many: 2 },
+      { taxon_id: "pv00006", how_many: 1 },
+    ]);
+    expect(await query("derived", "SELECT sci_name, category, n_rows FROM ebd_unmatched")).toEqual([
+      { sci_name: "Novus nomen", category: "species", n_rows: "1" },
+    ]);
+    const log = logged.join("\n");
+    expect(log).toContain(
+      "Species names: 4; 2 match by eBird 2025 name alone, 3 with concept ids first (1 by concept id only, 1 by name only); 1 unmatched.",
+    );
+    expect(log).toContain("1 names match one species by concept id and another by name");
   });
 });

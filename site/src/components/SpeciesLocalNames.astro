@@ -1,0 +1,272 @@
+---
+/**
+ * The bird's local names on the species page: a button showing its name in one Indian language,
+ * which opens a glass panel (a popover, so nothing clips it) with every name the bird has, in the
+ * order of the landing page headline's languages (HeroTitle.astro). Languages without a name for
+ * this bird are left out. The button also says how many more names there are. The chosen
+ * language is kept in localStorage, so it holds across species pages.
+ * Names come from Wikidata and are unreviewed until an editor checks them.
+ */
+import type { LocalName } from "@parava/shared";
+
+interface Props {
+  names: LocalName[];
+}
+
+const { names } = Astro.props;
+
+// The headline's languages, in its order
+const LANGS = [
+  { code: "ml", en: "Malayalam", native: "മലയാളം" },
+  { code: "hi", en: "Hindi", native: "हिन्दी" },
+  { code: "bn", en: "Bengali", native: "বাংলা" },
+  { code: "ta", en: "Tamil", native: "தமிழ்" },
+  { code: "te", en: "Telugu", native: "తెలుగు" },
+  { code: "mr", en: "Marathi", native: "मराठी" },
+  { code: "gu", en: "Gujarati", native: "ગુજરાતી" },
+  { code: "kn", en: "Kannada", native: "ಕನ್ನಡ" },
+  { code: "or", en: "Odia", native: "ଓଡ଼ିଆ" },
+  { code: "pa", en: "Punjabi", native: "ਪੰਜਾਬੀ" },
+  { code: "as", en: "Assamese", native: "অসমীয়া" },
+  { code: "ur", en: "Urdu", native: "اردو", rtl: true },
+];
+
+// Within a language the preferred name comes first, as exported
+const named = LANGS.flatMap((l) =>
+  names.filter((n) => n.lang === l.code).map((n) => ({ ...l, name: n.name })),
+);
+const first = named[0];
+const unreviewed = names.some((n) => !n.reviewed);
+const note = unreviewed ? "From Wikidata, not yet reviewed. Some names may be wrong." : undefined;
+// The list's id, for the button that opens it (one list on a page, but kept unique anyway)
+const popId = `local-names-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+{!first && <span class="muted">No names yet</span>}
+{
+  first && (
+    <div class="local-name" data-local-names>
+      <button
+        type="button"
+        class="local-name__button"
+        popovertarget={popId}
+        aria-haspopup="listbox"
+        aria-expanded="false"
+        aria-controls={popId}
+        title={note}
+        data-local-button
+      >
+        <span class="visually-hidden">My local names: </span>
+        <span lang={first.code} dir={first.rtl ? "rtl" : undefined} data-local-name>
+          {first.name}
+        </span>
+        {named.length > 1 && (
+          <small>
+            +{named.length - 1}
+            <span class="visually-hidden">more</span>
+          </small>
+        )}
+        <svg class="local-name__chevron" viewBox="0 0 12 12" aria-hidden="true">
+          <path
+            d="M2.5 4.5 6 8l3.5-3.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+          ></path>
+        </svg>
+      </button>
+      <div
+        class="glass glass-pop local-pop"
+        id={popId}
+        popover
+        role="listbox"
+        aria-label="My local names, by language"
+        data-local-pop
+      >
+        <p class="glass-pop__head" aria-hidden="true">My names in India</p>
+        <ul class="glass-pop__list" role="presentation">
+          {named.map((o) => (
+            <li
+              role="option"
+              class="glass-pop__option"
+              tabindex="-1"
+              aria-selected={o === first ? "true" : "false"}
+              data-code={o.code}
+              data-name={o.name}
+              data-rtl={o.rtl ? "1" : undefined}
+              data-text={o.en}
+            >
+              <span class="glass-pop__sub">
+                {o.en} <span lang={o.code}>{o.native}</span>
+              </span>
+              <span class="glass-pop__name" lang={o.code} dir={o.rtl ? "rtl" : undefined}>
+                {o.name}
+              </span>
+              <svg class="glass-pop__tick" viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="m3.5 8.5 3 3 6-7"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                ></path>
+              </svg>
+            </li>
+          ))}
+        </ul>
+        {note && <p class="glass-pop__note">{note}</p>}
+      </div>
+    </div>
+  )
+}
+
+<script>
+  import { focusChosen, follow, listKeys } from "../lib/glass-pop";
+
+  const KEY = "parava:local-lang";
+  for (const root of document.querySelectorAll<HTMLElement>("[data-local-names]")) {
+    const button = root.querySelector<HTMLButtonElement>("[data-local-button]");
+    const pop = root.querySelector<HTMLElement>("[data-local-pop]");
+    const out = root.querySelector<HTMLElement>("[data-local-name]");
+    if (!button || !pop || !out) continue;
+    const options = [...pop.querySelectorAll<HTMLElement>("[role=option]")];
+    const usable = options.filter((o) => o.getAttribute("aria-disabled") !== "true");
+
+    const choose = (opt: HTMLElement) => {
+      for (const o of options) o.setAttribute("aria-selected", String(o === opt));
+      out.textContent = opt.dataset.name ?? "";
+      out.lang = opt.dataset.code ?? "";
+      out.dir = opt.dataset.rtl ? "rtl" : "ltr";
+    };
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(KEY);
+    } catch {}
+    const savedOpt = usable.find((o) => o.dataset.code === saved);
+    if (savedOpt) choose(savedOpt);
+
+    const pick = (opt: HTMLElement) => {
+      choose(opt);
+      try {
+        localStorage.setItem(KEY, opt.dataset.code ?? "");
+      } catch {}
+      pop.hidePopover();
+    };
+    let stop: (() => void) | undefined;
+    pop.addEventListener("toggle", (e) => {
+      const open = (e as ToggleEvent).newState === "open";
+      button.setAttribute("aria-expanded", String(open));
+      if (open) {
+        // Phones and tablets: always open downwards, under the button
+        stop = follow(button, pop, matchMedia("(max-width: 59.99rem)").matches);
+        focusChosen(usable);
+      } else {
+        stop?.();
+        if (pop.contains(document.activeElement) || document.activeElement === document.body) {
+          button.focus();
+        }
+      }
+    });
+    pop.addEventListener("click", (e) => {
+      const opt = (e.target as Element).closest<HTMLElement>("[role=option]");
+      if (opt && opt.getAttribute("aria-disabled") !== "true") pick(opt);
+    });
+    pop.addEventListener("keydown", listKeys(() => usable, pick, () => pop.hidePopover()));
+  }
+</script>
+
+<style>
+  /* Plain text like the other answers, then a solid green arrow that marks it as a list.
+     A click anywhere on it opens the glass panel of all the names. */
+  .local-name {
+    display: inline-flex;
+    max-width: 100%;
+  }
+  .local-name__button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    margin: -0.25rem 0;
+    padding: 0.25rem 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    cursor: pointer;
+  }
+  .local-name__button small {
+    flex: none;
+    font-weight: 600;
+    color: var(--color-brand);
+  }
+  .local-name__chevron {
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: none;
+    padding: 0.25rem;
+    border-radius: 50%;
+    background: var(--color-brand);
+    color: var(--color-background);
+    transition: transform 0.2s;
+  }
+  .local-name__button:hover .local-name__chevron {
+    background: var(--color-text);
+  }
+  .local-name__button[aria-expanded="true"] .local-name__chevron {
+    transform: rotate(180deg);
+  }
+  .local-name__button:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius);
+  }
+
+  /* The panel's look is the shared glass list (.glass-pop, global.css); this one is a bit wider */
+  .local-pop {
+    width: min(22rem, calc(100vw - 16px));
+  }
+  .local-pop .glass-pop__name {
+    font-size: 1.0625rem;
+    line-height: 1.35;
+  }
+  .local-pop .glass-pop__name[dir="rtl"] {
+    text-align: left;
+  }
+  /* Phones and tablets: a smaller panel, with tighter rows and smaller text */
+  @media (max-width: 59.99rem) {
+    .local-pop {
+      width: min(16rem, calc(100vw - 16px));
+      min-width: 0;
+      padding: var(--space-1);
+      border-radius: 0.875rem;
+    }
+    .local-pop :global(.glass-pop__head) {
+      padding-inline: 0.625rem;
+      font-size: 0.6875rem;
+    }
+    .local-pop :global(.glass-pop__option) {
+      column-gap: var(--space-2);
+      padding: 0.35rem 0.625rem;
+      border-radius: 0.625rem;
+    }
+    .local-pop :global(.glass-pop__sub) {
+      font-size: 0.75rem;
+    }
+    .local-pop .glass-pop__name {
+      font-size: 0.9375rem;
+      line-height: 1.3;
+    }
+    .local-pop :global(.glass-pop__note) {
+      font-size: 0.75rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .local-name__chevron {
+      transition: none;
+    }
+  }
+</style>

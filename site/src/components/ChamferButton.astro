@@ -1,0 +1,43 @@
+---
+/**
+ * Chamfered button (styles: src/styles/chamfer-button.css, which the page must import).
+ * A link when given href, otherwise a <button>. Primary buttons end with an arrow.
+ *
+ *   <ChamferButton href="/near/">See birds near me</ChamferButton>
+ *   <ChamferButton variant="outline" href="/species/">Browse species</ChamferButton>
+ *   <ChamferButton variant="dark" disabled>Save</ChamferButton>
+ */
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"button">, "type"> {
+  variant?: "primary" | "outline" | "dark";
+  href?: string;
+  type?: "button" | "submit" | "reset";
+  /** Show the → at the end. Defaults to on for primary buttons. */
+  arrow?: boolean;
+  disabled?: boolean;
+}
+
+const { variant = "primary", href, type = "button", arrow, disabled, class: className, ...rest } = Astro.props;
+const showArrow = arrow ?? variant === "primary";
+const classes = ["cbtn", `cbtn--${variant}`, className];
+---
+
+{
+  href !== undefined ? (
+    <a
+      class:list={classes}
+      href={disabled ? undefined : href}
+      aria-disabled={disabled ? "true" : undefined}
+      {...(rest as HTMLAttributes<"a">)}
+    >
+      <slot />
+      {showArrow && <span class="cbtn__arrow" aria-hidden="true">→</span>}
+    </a>
+  ) : (
+    <button class:list={classes} type={type} disabled={disabled} {...rest}>
+      <slot />
+      {showArrow && <span class="cbtn__arrow" aria-hidden="true">→</span>}
+    </button>
+  )
+}

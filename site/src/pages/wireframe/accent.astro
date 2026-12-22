@@ -1,0 +1,172 @@
+---
+/**
+ * Accent test: the real landing hero in a few vibrant accent colours, so one can be picked
+ * before it goes into global.css. Each panel overrides only the --accent* tokens.
+ * Hidden; test-only.
+ */
+import HeroMap from "../../components/HeroMap.astro";
+import HeroTitle from "../../components/HeroTitle.astro";
+import Base from "../../layouts/Base.astro";
+
+interface Candidate {
+  id: string;
+  name: string;
+  note: string;
+  accent: string;
+  hover: string;
+  text: string;
+  tint: string;
+  selected: string;
+  onAccent: string;
+}
+
+// Contrast is against white (#fff) and the page background (#f9fcff), WCAG 2.2.
+const candidates: Candidate[] = [
+  {
+    id: "current",
+    name: "Kingfisher (current)",
+    note: "What the site uses today, for comparison.",
+    accent: "#056190",
+    hover: "#00537c",
+    text: "#1d6a97",
+    tint: "#e9f1f7",
+    selected: "#d5e4f0",
+    onAccent: "#ffffff",
+  },
+  {
+    id: "rani",
+    name: "Rani pink",
+    note: "Hot pink, as in saris and festival colours. Stands out most and clashes with nothing on the map. White text 5.0:1.",
+    accent: "#d6136e",
+    hover: "#b00f5a",
+    text: "#c2185b",
+    tint: "#fde8f1",
+    selected: "#f9cde0",
+    onAccent: "#ffffff",
+  },
+  {
+    id: "electric",
+    name: "Electric blue",
+    note: "A brighter, cleaner blue than today's. Safe, but sits close to the teal route lines. White text 5.5:1.",
+    accent: "#0062e0",
+    hover: "#0050b8",
+    text: "#0058cc",
+    tint: "#e6f0ff",
+    selected: "#cce0ff",
+    onAccent: "#ffffff",
+  },
+  {
+    id: "parrot",
+    name: "Parrot green",
+    note: "Bright leaf green. Fresh and outdoorsy. White text 5.1:1.",
+    accent: "#1b7f3b",
+    hover: "#146a30",
+    text: "#1b7f3b",
+    tint: "#e5f6ea",
+    selected: "#c8ecd2",
+    onAccent: "#ffffff",
+  },
+  {
+    id: "violet",
+    name: "Purple sunbird violet",
+    note: "Deep electric violet. Bold, unusual for a nature site. White text 7.1:1.",
+    accent: "#6a2bd9",
+    hover: "#5621b6",
+    text: "#6a2bd9",
+    tint: "#f0e9fd",
+    selected: "#e0d3fb",
+    onAccent: "#ffffff",
+  },
+  {
+    id: "marigold",
+    name: "Marigold",
+    note: "Warm saffron with dark text on the buttons (white on it is unreadable, 2.2:1). Close to the summer-visitor orange and the 'now' amber.",
+    accent: "#f59e0b",
+    hover: "#e08a00",
+    text: "#9a5b00",
+    tint: "#fff4dc",
+    selected: "#ffe5ad",
+    onAccent: "#1f2225",
+  },
+];
+
+const vars = (c: Candidate) =>
+  `--accent:${c.accent};--accent-hover:${c.hover};--accent-text:${c.text};--accent-tint:${c.tint};--accent-selected:${c.selected};--on-accent:${c.onAccent};--focus:${c.accent}`;
+---
+
+<Base title="Accent test">
+  <style is:global>
+    .accent-test {
+      border-top: 1px solid var(--border-divider);
+      padding-block: var(--space-5);
+    }
+    .accent-test .hero {
+      min-height: 0;
+    }
+    .accent-test__head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-3);
+      align-items: baseline;
+    }
+    .accent-test__head h2 {
+      margin: 0;
+    }
+    .accent-test__chip {
+      display: inline-block;
+      width: 1.25rem;
+      height: 1.25rem;
+      border-radius: 50%;
+      background: var(--accent);
+      vertical-align: -0.2rem;
+      margin-inline-end: var(--space-2);
+    }
+    .accent-test__note {
+      margin: var(--space-1) 0 0;
+      color: var(--ink-muted);
+      max-width: 48rem;
+    }
+    .accent-test__link {
+      color: var(--accent-text);
+    }
+  </style>
+
+  <h1>Accent test</h1>
+  <p>
+    The landing hero in each candidate colour. The colour shows in the buttons, the pulsing sighting
+    dots on the map, links and focus rings.
+  </p>
+
+  {
+    candidates.map((c) => (
+      <section class="accent-test" id={c.id} style={vars(c)}>
+        <div class="accent-test__head">
+          <h2>
+            <span class="accent-test__chip" />
+            {c.name}
+          </h2>
+          <code>{c.accent}</code>
+          <a class="accent-test__link" href={`#${c.id}`}>
+            A sample link
+          </a>
+        </div>
+        <p class="accent-test__note">{c.note}</p>
+        <div class="hero">
+          <HeroMap />
+          <div class="hero__content">
+            <HeroTitle />
+            <p class="hero__lede">See where India's migratory birds are today, and when they'll pass near you.</p>
+            <div class="hero__actions cbtn-group">
+              <a class="cbtn cbtn--primary" href="/migration/">
+                Open the live map <span class="cbtn__arrow" aria-hidden="true">→</span>
+              </a>
+              <a class="cbtn cbtn--outline" href="/species/">
+                Browse species
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    ))
+  }
+</Base>

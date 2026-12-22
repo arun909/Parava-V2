@@ -1,0 +1,231 @@
+---
+/**
+ * One signature-styling direction applied to the same phone screen (/wireframe/signature/).
+ * Same markup for every direction; the variant class changes shape, surface and motif.
+ * Test-only: delete with the wireframe pages.
+ */
+interface Bird {
+  id: string; // photo class suffix
+  name: string;
+  local: string;
+  lang: string;
+  sci: string;
+  no: number; // India checklist sort order
+  status: "resident" | "winter" | "summer" | "passage";
+  likely: string;
+  months: number[];
+}
+interface Props {
+  variant: "plate" | "ribbon" | "kit";
+  featured: Bird;
+  list: Bird[];
+}
+const { variant, featured, list } = Astro.props;
+
+const GLYPH = { resident: "●", winter: "▼", summer: "▲", passage: "◆" } as const;
+const LABEL = { resident: "Resident", winter: "Winter visitor", summer: "Summer visitor", passage: "Passage migrant" } as const;
+const weeks = (m: number[]) =>
+  Array.from({ length: 48 }, (_, w) => {
+    const t = (w + 0.5) / 4 - 0.5;
+    const i = Math.floor(t);
+    const f = t - i;
+    const a = m[(i + 12) % 12] ?? 0;
+    const b = m[(i + 13) % 12] ?? 0;
+    return Math.max(0, a + (b - a) * f);
+  });
+const NOW = 43; // 4th week of November
+const ticks = Array.from({ length: 48 }, (_, i) => i);
+---
+
+<div class={`sig sig--${variant}`}>
+  <header class="top">
+    <span class="mark">Parava</span>
+    <span class="place">⌖ Kerala</span>
+  </header>
+
+  <div class="ribbon" aria-hidden="true">
+    {ticks.map((t) => <i class={t === NOW ? "is-now" : t % 4 === 0 ? "is-month" : ""} />)}
+    <span class="ribbon__now" style={`left:calc(${((NOW + 0.5) / 48) * 100}% - 1.2rem)`}>Now</span>
+  </div>
+
+  <main class="body">
+    <p class="kicker">4th week of November · Kerala</p>
+    <h2 class="h">This week near you</h2>
+
+    <div class="grid">
+      <article class="feature">
+        <div class={`photo ph-${featured.id}`}>
+          <span class="now">Now</span>
+          <span class="plate-no">No. {featured.no}</span>
+        </div>
+        <p class="inscription">Photo: Daniel George · CC BY-NC · iNaturalist</p>
+        <div class="feature__text">
+          <h3 class="name">{featured.name}</h3>
+          <p class="local" lang={featured.lang}>{featured.local}</p>
+          <p class="sci"><em>{featured.sci}</em></p>
+          <p class="status"><b class={`g g--${featured.status}`}>{GLYPH[featured.status]}</b>{LABEL[featured.status]} · <strong>{featured.likely}</strong></p>
+          <svg class="strip" viewBox="0 0 480 40" aria-hidden="true">
+            {weeks(featured.months).map((v, w) => v > 0 && <rect x={w * 10 + 1} y={36 - v * 34} width="8" height={v * 34} rx="1" />)}
+            <line class="strip__now" x1={NOW * 10 + 5} x2={NOW * 10 + 5} y1="0" y2="40" />
+          </svg>
+          <div class="actions">
+            <a class="btn btn--primary" href="#">Where to see it</a>
+            <a class="btn btn--icon" href="#" aria-label="Watch">☆</a>
+          </div>
+        </div>
+      </article>
+
+      {
+        list.map((b) => (
+          <article class="row">
+            <div class={`thumb ph-${b.id}`} />
+            <div class="row__text">
+              <p class="row__name">{b.name}</p>
+              <p class="row__meta"><b class={`g g--${b.status}`}>{GLYPH[b.status]}</b>{LABEL[b.status]}</p>
+              <svg class="micro" viewBox="0 0 480 40" aria-hidden="true">
+                {weeks(b.months).map((v, w) => v > 0 && <rect x={w * 10 + 1} y={36 - v * 34} width="8" height={v * 34} rx="1" />)}
+                <line class="strip__now" x1={NOW * 10 + 5} x2={NOW * 10 + 5} y1="0" y2="40" />
+              </svg>
+            </div>
+            <span class="row__likely">{b.likely}</span>
+          </article>
+        ))
+      }
+    </div>
+
+    <div class="divider" aria-hidden="true"><span>Filters</span></div>
+    <div class="chips">
+      <span class="chip chip--on">Winter visitors</span>
+      <span class="chip">Endemic</span>
+      <span class="chip">Waterbirds</span>
+    </div>
+    <div class="tabs"><span class="tab tab--on">List</span><span class="tab">Map</span><span class="tab">Calendar</span></div>
+  </main>
+
+  <nav class="tabbar">
+    <span class="is-on">⌂<small>Home</small></span>
+    <span>◉<small>Species</small></span>
+    <span>◐<small>Migration</small></span>
+    <span>⌕<small>Search</small></span>
+  </nav>
+</div>
+
+<style>
+  /* Shared: Kingfisher palette, Atkinson text, Anek display */
+  .sig {
+    --bg: #f9fcff; --surface: #fff; --subtle: #f3f8fb; --el: #ecf1f4; --div: #d5d9dd; --card: #c8cdd0;
+    --ctrl: #7d8184; --muted: #606467; --ink: #1f2225;
+    --accent: #056190; --accent-hover: #00537c; --accent-text: #1d6a97; --tint: #e9f1f7; --sel: #d5e4f0;
+    --now: #f2b036; --winter: #078ead; --summer: #c77434; --passage: #76254b;
+    width: 390px; flex: none; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 "Atkinson Hyperlegible Next", system-ui, sans-serif;
+    border: 1px solid var(--card); border-radius: 22px; overflow: hidden; position: relative;
+  }
+  .sig p { margin: 0; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 1rem; }
+  .mark { font: 700 1.3rem/1 "Anek Latin", sans-serif; font-variation-settings: "wdth" 87.5; color: var(--accent); }
+  .place { font-size: 13px; font-weight: 600; padding: 0.35rem 0.75rem; border: 1px solid var(--ctrl); border-radius: 999px; }
+  .ribbon { display: none; }
+  .body { padding: 0.25rem 1rem 1rem; }
+  .kicker { font-size: 12.5px; color: var(--muted); }
+  .h { margin: 0.1rem 0 0.75rem; font: 650 1.75rem/1.1 "Anek Latin", sans-serif; font-variation-settings: "wdth" 87.5; }
+  .grid { display: grid; gap: 0.6rem; }
+  .photo { aspect-ratio: 4 / 3; background-size: cover; background-position: center; position: relative; }
+  .now { position: absolute; left: 0.6rem; top: 0.6rem; padding: 0.05rem 0.55rem; border-radius: 999px; background: var(--now); color: #1a1a1a; font-size: 11.5px; font-weight: 700; }
+  .plate-no { display: none; }
+  .inscription { font-size: 11px; color: var(--muted); padding: 0.3rem 0 0; }
+  .feature__text { padding-top: 0.5rem; }
+  .name { margin: 0; font: 650 1.6rem/1.1 "Anek Latin", sans-serif; font-variation-settings: "wdth" 87.5; }
+  .local { font-size: 1.05rem; }
+  .sci { color: var(--muted); font-size: 14px; }
+  .status { margin-top: 0.4rem !important; font-size: 13.5px; }
+  .g { font-size: 10px; margin-right: 0.35rem; }
+  .g--resident { color: var(--ink); } .g--winter { color: var(--winter); } .g--summer { color: var(--summer); } .g--passage { color: var(--passage); }
+  .strip { display: block; width: 100%; height: 34px; margin-top: 0.5rem; }
+  .strip rect, .micro rect { fill: var(--ink); }
+  .strip__now { stroke: var(--now); stroke-width: 3; }
+  .actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 1.1rem; font-weight: 700; font-size: 14.5px; text-decoration: none; color: var(--ink); border: 1px solid var(--ctrl); background: var(--surface); }
+  .btn--primary { background: var(--accent); border-color: var(--accent); color: #fff; flex: 1; }
+  .btn--icon { width: 46px; padding: 0; font-size: 1.1rem; }
+  .row { display: grid; grid-template-columns: 56px 1fr auto; gap: 0.7rem; align-items: center; }
+  .thumb { width: 56px; height: 56px; background-size: cover; background-position: center; }
+  .row__name { font-weight: 700; font-size: 15px; line-height: 1.25; }
+  .row__meta { font-size: 12.5px; color: var(--muted); }
+  .micro { display: block; width: 110px; height: 14px; margin-top: 0.2rem; }
+  .row__likely { font-size: 12.5px; font-weight: 700; }
+  .divider { margin: 1rem 0 0.5rem; font-size: 12px; color: var(--muted); font-weight: 700; }
+  .chips { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .chip { padding: 0.35rem 0.8rem; font-size: 13px; border: 1px solid var(--ctrl); }
+  .chip--on { background: var(--sel); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
+  .tabs { display: flex; gap: 0.25rem; margin-top: 0.75rem; }
+  .tab { flex: 1; text-align: center; padding: 0.5rem 0; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+  .tab--on { color: var(--ink); }
+  .tabbar { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--div); background: var(--surface); }
+  .tabbar span { display: flex; flex-direction: column; align-items: center; padding: 0.45rem 0 0.55rem; color: var(--muted); font-size: 1rem; }
+  .tabbar small { font-size: 11px; }
+  .tabbar .is-on { color: var(--accent); font-weight: 700; }
+
+  /* A. Field plate: editorial naturalist. Square plates, hairline rules, checklist numbers, inscriptions. */
+  .sig--plate .top { border-bottom: 1px solid var(--ink); }
+  .sig--plate .kicker { font-variant-numeric: tabular-nums; padding-top: 0.6rem; }
+  .sig--plate .feature { border-bottom: 1px solid var(--div); padding-bottom: 0.9rem; }
+  .sig--plate .photo { border: 1px solid var(--ink); }
+  .sig--plate .plate-no { display: block; position: absolute; right: 0; bottom: 0; background: var(--surface); padding: 0.15rem 0.5rem; font-size: 11.5px; font-weight: 700; border-top: 1px solid var(--ink); border-left: 1px solid var(--ink); font-variant-numeric: tabular-nums; }
+  .sig--plate .inscription { border-bottom: 1px solid var(--div); padding-bottom: 0.3rem; font-style: italic; }
+  .sig--plate .btn { border-radius: 2px; }
+  .sig--plate .row { padding: 0.4rem 0; border-bottom: 1px solid var(--div); }
+  .sig--plate .thumb { border: 1px solid var(--ink); }
+  .sig--plate .chip { border-radius: 2px; }
+  .sig--plate .divider { display: flex; align-items: center; gap: 0.5rem; }
+  .sig--plate .divider::after { content: ""; flex: 1; border-top: 1px solid var(--ink); }
+  .sig--plate .tab--on { box-shadow: inset 0 -2px 0 var(--ink); }
+  .sig--plate .tabs { border-bottom: 1px solid var(--div); }
+  .sig--plate .place { border-radius: 2px; }
+
+  /* B. Almanac ribbon: time as the motif. A 48-week ribbon with Now under the header; tick-rule dividers; soft cards. */
+  .sig--ribbon .ribbon { display: flex; position: relative; gap: 2px; padding: 0.35rem 1rem 1.2rem; }
+  .sig--ribbon .ribbon i { flex: 1; height: 6px; border-radius: 1px; background: var(--div); }
+  .sig--ribbon .ribbon i.is-month { height: 10px; background: var(--card); }
+  .sig--ribbon .ribbon i.is-now { height: 14px; background: var(--now); }
+  .sig--ribbon .ribbon__now { position: absolute; top: 1.15rem; font-size: 10.5px; font-weight: 700; width: 2.4rem; text-align: center; }
+  .sig--ribbon .feature { background: var(--surface); border-radius: 16px; overflow: hidden; border: 1px solid var(--div); }
+  .sig--ribbon .inscription, .sig--ribbon .feature__text { padding-left: 0.85rem; padding-right: 0.85rem; }
+  .sig--ribbon .feature__text { padding-bottom: 0.85rem; }
+  .sig--ribbon .btn { border-radius: 12px; }
+  .sig--ribbon .row { background: var(--surface); border-radius: 14px; padding: 0.5rem; border: 1px solid var(--div); }
+  .sig--ribbon .thumb { border-radius: 10px; }
+  .sig--ribbon .chip { border-radius: 999px; }
+  .sig--ribbon .divider { height: 10px; background: repeating-linear-gradient(90deg, var(--card) 0 2px, transparent 2px 8px); color: transparent; margin: 1.1rem 0 0.7rem; border-radius: 1px; }
+  .sig--ribbon .tabs { background: var(--el); border-radius: 12px; padding: 3px; }
+  .sig--ribbon .tab { border-radius: 9px; }
+  .sig--ribbon .tab--on { background: var(--surface); box-shadow: 0 1px 2px rgb(31 34 37 / 0.12); }
+  .sig--ribbon .strip__now, .sig--ribbon .micro .strip__now { stroke: var(--now); }
+
+  /* C. Field kit: tactile modern app. Big radii, tinted surfaces, bento tiles sized by importance, chunky controls. */
+  .sig--kit { --r: 22px; }
+  .sig--kit .grid { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .sig--kit .feature { grid-column: 1 / -1; background: var(--tint); border-radius: var(--r); padding: 0.6rem; }
+  .sig--kit .photo { border-radius: 16px; }
+  .sig--kit .inscription { padding-left: 0.3rem; }
+  .sig--kit .feature__text { padding: 0.4rem 0.3rem 0.2rem; }
+  .sig--kit .btn { border-radius: 999px; min-height: 50px; }
+  .sig--kit .btn--icon { width: 50px; }
+  .sig--kit .row { grid-template-columns: 1fr; background: var(--surface); border-radius: 18px; padding: 0.5rem; gap: 0.4rem; box-shadow: 0 1px 2px rgb(31 34 37 / 0.06), 0 6px 16px rgb(31 34 37 / 0.06); }
+  .sig--kit .row:last-child { grid-column: 1 / -1; grid-template-columns: 56px 1fr auto; }
+  .sig--kit .thumb { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 12px; }
+  .sig--kit .row:last-child .thumb { width: 56px; height: 56px; aspect-ratio: auto; }
+  .sig--kit .micro { width: 100%; }
+  .sig--kit .row__likely { justify-self: start; background: var(--el); padding: 0.1rem 0.55rem; border-radius: 999px; }
+  .sig--kit .chip { border-radius: 999px; border-color: transparent; background: var(--el); }
+  .sig--kit .chip--on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .sig--kit .divider { display: none; }
+  .sig--kit .chips { margin-top: 0.9rem; }
+  .sig--kit .tabs { background: var(--el); border-radius: 999px; padding: 4px; }
+  .sig--kit .tab { border-radius: 999px; }
+  .sig--kit .tab--on { background: var(--ink); color: #fff; }
+  .sig--kit .tabbar { margin: 0 0.75rem 0.75rem; border: 0; border-radius: 999px; background: var(--ink); }
+  .sig--kit .tabbar span { color: #c8cdd0; }
+  .sig--kit .tabbar .is-on { color: var(--now); }
+  .sig--kit .place { background: var(--el); border-color: transparent; }
+</style>

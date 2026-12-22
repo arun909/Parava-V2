@@ -1,0 +1,563 @@
+---
+/**
+ * The species index: bird groups as photo cards. A filter bar above them (pinned under the header, phones too) (status, endemic,
+ * threatened, SoIB high priority) swaps the groups for a flat list of matching species,
+ * drawn in the browser from cards.json. The filter lives in the URL so it can be shared.
+ * Without JavaScript the bar stays hidden and the groups work as before.
+ */
+import NoData from "../../components/NoData.astro";
+import PhotoCard from "../../components/PhotoCard.astro";
+import Base from "../../layouts/Base.astro";
+import { hasData, speciesIndex } from "../../lib/data";
+import { speciesGroups } from "../../lib/groups-data";
+import {
+  STATUS_TAG_LABEL,
+  STATUS_TAGS,
+  statusTags,
+  THREATENED_IUCN,
+} from "../../lib/species-filter";
+
+const groups = speciesGroups();
+const all = speciesIndex();
+const statusCount = Object.fromEntries(
+  STATUS_TAGS.map((t) => [t, all.filter((s) => statusTags(s.migratoryStatus).includes(t)).length]),
+);
+const endemicCount = all.filter((s) => s.endemicIndia).length;
+const threatenedCount = all.filter((s) => THREATENED_IUCN.includes(s.iucn ?? "")).length;
+const priorityCount = all.filter((s) => s.priority === "high").length;
+---
+
+<Base title="Species" footer={false} wide dark>
+  <h1 class="visually-hidden">Species</h1>
+  {!hasData() && <NoData />}
+
+  {
+    hasData() && (
+      <div class="sf" data-species-filter hidden>
+        <div class="sf-line" data-filter-line>
+        <span class="sf-total" aria-hidden="true" data-total></span>
+          <button type="button" class="sf-view" aria-pressed="false" aria-label="Show filters as a list" title="Show as a list" data-filter-view>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 6h11M9 12h11M9 18h11"></path>
+              <path d="M4 6h.01M4 12h.01M4 18h.01"></path>
+            </svg>
+          </button>
+        <div class="sf-row" role="group" aria-label="Filter species">
+          <button type="button" class="sf-chip" data-status="" aria-pressed="true">
+            All <span class="sf-n">{all.length}</span>
+          </button>
+          {STATUS_TAGS.map((t) => (
+            <button
+              type="button"
+              class="sf-chip"
+              data-status={t}
+              aria-pressed="false"
+              title={t === "resident" ? "In India all year, including local and altitudinal movers" : undefined}
+            >
+              {STATUS_TAG_LABEL[t]} <span class="sf-n">{statusCount[t]}</span>
+            </button>
+          ))}
+          <button type="button" class="sf-chip" data-flag="endemic" aria-pressed="false">
+            Endemic to India <span class="sf-n">{endemicCount}</span>
+          </button>
+          <button
+            type="button"
+            class="sf-chip"
+            data-flag="threatened"
+            aria-pressed="false"
+            title="IUCN Red List: Critically Endangered, Endangered or Vulnerable"
+          >
+            Threatened <span class="sf-n">{threatenedCount}</span>
+          </button>
+          <button
+            type="button"
+            class="sf-chip"
+            data-flag="priority"
+            aria-pressed="false"
+            title="High conservation priority in State of India's Birds 2023"
+          >
+            SoIB high priority <span class="sf-n">{priorityCount}</span>
+          </button>
+        </div>
+          <button type="button" class="sf-clear" aria-label="Clear filters" title="Clear filters" data-clear disabled>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12.5 20 9 17.5V12L3 4h16l-4 5.3"></path>
+              <path d="m15.5 14.5 5.5 5.5M21 14.5 15.5 20"></path>
+            </svg>
+          </button>
+        </div>
+        <p class="sf-status" aria-live="polite" data-result-count></p>
+      </div>
+    )
+  }
+
+  <ul class="bird-cards bird-cards--groups" data-groups>
+    {
+      groups.map(({ group, species, cover }, i) => (
+        <PhotoCard
+          href={`/species/group/${group.id}/`}
+          title={group.label}
+          count={species.length}
+          countLabel="species"
+          foot={group.blurb}
+          photoOf={cover}
+          lazy={i >= 10}
+        />
+      ))
+    }
+  </ul>
+
+  <ul class="bird-cards bird-cards--groups" data-results hidden></ul>
+  <p class="sf-more-wrap"><button type="button" class="sf-chip" data-more hidden>Show more</button></p>
+</Base>
+
+<script>
+  import {
+    filterFromQuery,
+    filterToQuery,
+    isFiltering,
+    matches,
+    type CardRow,
+    type SpeciesFilter,
+    type StatusTag,
+  } from "../../lib/species-filter";
+
+  const PAGE = 60;
+  const NONE: SpeciesFilter = { status: null, endemic: false, threatened: false, priority: false };
+
+  const bar = document.querySelector<HTMLElement>("[data-species-filter]");
+  const groupsList = document.querySelector<HTMLElement>("[data-groups]");
+  const results = document.querySelector<HTMLUListElement>("[data-results]");
+  const more = document.querySelector<HTMLButtonElement>("[data-more]");
+  const countLine = document.querySelector<HTMLElement>("[data-result-count]");
+  const total = document.querySelector<HTMLElement>("[data-total]");
+  const clear = document.querySelector<HTMLButtonElement>("[data-clear]");
+
+  if (bar && groupsList && results && more && countLine && total && clear) {
+    bar.hidden = false;
+    let filter: SpeciesFilter = filterFromQuery(new URLSearchParams(location.search));
+    let rows: CardRow[] | null = null;
+    let loading: Promise<CardRow[]> | null = null;
+    let matched: CardRow[] = [];
+    let shown = 0;
+
+    const load = () =>
+      (loading ??= fetch("/species/cards.json")
+        .then((r) => (r.ok ? (r.json() as Promise<CardRow[]>) : Promise.reject(new Error(String(r.status)))))
+        .then((data) => (rows = data)));
+
+    /** One card, the same markup as PhotoCard.astro. */
+    function card(r: CardRow): HTMLLIElement {
+      const el = (tag: string, cls: string, text?: string) => {
+        const e = document.createElement(tag);
+        e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+      };
+      const li = el("li", "bird-card") as HTMLLIElement;
+      const a = el("a", "bird-card__frame") as HTMLAnchorElement;
+      a.href = `/species/${r.s}/`;
+      const photo = el("span", "bird-card__photo");
+      if (r.img) {
+        const img = document.createElement("img");
+        [img.src, img.width, img.height, img.title] = r.img;
+        img.alt = "";
+        img.loading = "lazy";
+        img.decoding = "async";
+        photo.append(img);
+      } else photo.append(el("span", "bird-card__nophoto", "No photo yet"));
+      if (r.e) photo.append(el("span", "bird-card__badge", "Endemic"));
+      const caption = el("span", "bird-card__caption");
+      if (r.t) caption.append(el("span", "bird-card__tag", r.t));
+      caption.append(el("span", "bird-card__name", r.n), el("span", "bird-card__foot is-italic", r.f));
+      a.append(photo, caption);
+      li.append(a);
+      return li;
+    }
+
+    function showMore() {
+      const next = matched.slice(shown, shown + PAGE);
+      results!.append(...next.map(card));
+      shown += next.length;
+      more!.hidden = shown >= matched.length;
+    }
+
+    function syncChips() {
+      for (const b of bar!.querySelectorAll<HTMLButtonElement>("[data-status]"))
+        // "All" is lit only when nothing is filtered, so it never sits lit beside another chip.
+        b.setAttribute(
+          "aria-pressed",
+          String(b.dataset.status ? b.dataset.status === filter.status : !isFiltering(filter)),
+        );
+      for (const b of bar!.querySelectorAll<HTMLButtonElement>("[data-flag]"))
+        b.setAttribute("aria-pressed", String(filter[b.dataset.flag as "endemic" | "threatened" | "priority"]));
+      clear!.disabled = !isFiltering(filter);
+      if (!rows) return;
+      // Each count says how many species there would be after clicking that chip, so a
+      // chip that would leave nothing is dimmed instead of leading to an empty page.
+      const n = (f: SpeciesFilter) => rows!.filter((r) => matches(r, f)).length;
+      for (const b of bar!.querySelectorAll<HTMLButtonElement>("[data-status], [data-flag]")) {
+        const next: SpeciesFilter =
+          b.dataset.status === ""
+            ? NONE
+            : b.dataset.status
+            ? { ...filter, status: b.dataset.status as StatusTag }
+            : { ...filter, [b.dataset.flag!]: true };
+        const count = n(next);
+        b.querySelector(".sf-n")!.textContent = String(count);
+        b.classList.toggle("is-empty", count === 0 && b.getAttribute("aria-pressed") !== "true");
+      }
+    }
+
+    /** The total, and the line under the bar. The line is seen only when it says more
+        than the number does (loading trouble, nothing found); screen readers always get it. */
+    function say(number: string, line: string, seen = false) {
+      total!.textContent = number;
+      countLine!.textContent = line;
+      countLine!.classList.toggle("visually-hidden", !seen);
+    }
+
+    async function render() {
+      syncChips();
+      if (!isFiltering(filter)) {
+        groupsList!.hidden = false;
+        results!.hidden = true;
+        more!.hidden = true;
+        say("", "");
+        return;
+      }
+      if (!rows) {
+        say("…", "Loading…");
+        try {
+          await load();
+        } catch {
+          say("", "Couldn't load the species list. Try again in a moment.", true);
+          return;
+        }
+      }
+      syncChips();
+      matched = rows!.filter((r) => matches(r, filter));
+      groupsList!.hidden = true;
+      results!.hidden = false;
+      results!.replaceChildren();
+      shown = 0;
+      if (matched.length) say(String(matched.length), `${matched.length} species`);
+      else say("0", "No species match all these filters.", true);
+      showMore();
+    }
+
+    function update(next: SpeciesFilter) {
+      filter = next;
+      history.replaceState(null, "", `${location.pathname}${filterToQuery(filter)}`);
+      window.scrollTo(0, 0); // the bar is always in reach, so start each new list at its top
+      void render();
+    }
+
+    bar.addEventListener("click", (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
+      if (!b) return;
+      if (b.dataset.status === "") update(NONE);
+      else if (b.dataset.status) update({ ...filter, status: b.dataset.status as StatusTag });
+      else if (b.dataset.flag) {
+        const k = b.dataset.flag as "endemic" | "threatened" | "priority";
+        update({ ...filter, [k]: !filter[k] });
+      }
+    });
+    clear.addEventListener("click", () => {
+      update(NONE);
+      // The button turns itself off, so hand keyboard focus to "All".
+      bar.querySelector<HTMLButtonElement>('[data-status=""]')?.focus({ preventScroll: true });
+    });
+    more.addEventListener("click", showMore);
+    // Start fetching as soon as the pointer nears a chip, so the first filter feels instant.
+    bar.addEventListener("pointerenter", () => void load().catch(() => {}), { once: true });
+
+    void render();
+  }
+</script>
+
+<script>
+  // Phones: the switch shows the filters as rows of a list, or back as one sideways line
+  for (const v of document.querySelectorAll<HTMLButtonElement>("[data-filter-view]")) {
+    const line = v.closest<HTMLElement>("[data-filter-line]")!;
+    v.addEventListener("click", () => {
+      const list = line.classList.toggle("is-list");
+      v.setAttribute("aria-pressed", String(list));
+      v.setAttribute("aria-label", list ? "Show filters in one line" : "Show filters as a list");
+      v.title = list ? "Show in one line" : "Show as a list";
+    });
+  }
+</script>
+
+<style>
+  /* No gap above the bar, so it doesn't slide up before it sticks */
+  :global(.site-main:has(.sf)) {
+    padding-top: 0;
+  }
+  /* The filter bar is pinned right under the header while the cards scroll under it.
+     Its size follows its own width (container units), so all filters fit on one line;
+     only below the minimum size (phones) does the row scroll sideways. */
+  .sf {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 5;
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-block: 0 var(--space-3);
+    padding-block: var(--space-3) var(--space-2);
+    background: var(--color-background);
+  }
+  .sf[hidden] {
+    display: none;
+  }
+  .sf-line {
+    --total: 3.75rem;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  /* How many species the filters leave: a yellow block at the far left. Its room is
+     kept while it's empty, so the filters don't jump when it appears (phones have none to spare). */
+  .sf-total {
+    flex: none;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 0.125rem;
+    width: var(--total);
+    height: 3rem;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font: 700 1.25rem/1 var(--font-text);
+  }
+  .sf-total:not(:empty)::after {
+    content: "species";
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .sf-total:empty {
+    visibility: hidden;
+  }
+  @container (max-width: 48rem) {
+    .sf-total:empty {
+      display: none;
+    }
+  }
+  /* Clear: right after the last filter. Grey until a filter is on, then saffron, since orange
+     is kept for live sightings and yellow means "selected". */
+  .sf-clear {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-right: auto;
+    padding: 0;
+    border: 1.5px solid var(--color-support);
+    border-radius: 50%;
+    background: none;
+    color: var(--color-support);
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+  .sf-clear:hover:enabled {
+    background: var(--color-support);
+    color: var(--color-background);
+  }
+  .sf-clear:disabled {
+    border-color: var(--color-border-strong);
+    color: var(--color-text-muted);
+    opacity: 0.45;
+    cursor: default;
+  }
+  @container (max-width: 48rem) {
+    .sf-clear:disabled {
+      display: none;
+    }
+  }
+  /* With room to spare, balance the total's width so the filters stay centred */
+  @container (min-width: 72rem) {
+    .sf-line {
+      padding-right: calc(var(--total) + var(--space-2));
+    }
+  }
+  .sf-row {
+    flex: 0 1 auto;
+    margin-left: auto;
+    min-width: 0;
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: safe center; /* "safe": if it overflows, keep the first filter reachable */
+    gap: 0.4em;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    font-size: clamp(0.72rem, 0.84cqi, 0.95rem);
+  }
+  .sf-row > * {
+    flex: none;
+  }
+  .sf-chip {
+    min-height: max(32px, 2.6em);
+    padding: 0 0.75em;
+    border-radius: 999px;
+    border: 1.5px solid var(--color-border-strong);
+    background: var(--color-background);
+    color: var(--color-text);
+    font: 600 1em/1 var(--font-text);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+  @container (max-width: 78rem) {
+    .sf-row {
+      gap: 0.3em;
+    }
+    .sf-chip {
+      padding-inline: 0.6em;
+    }
+  }
+  .sf-chip:hover {
+    border-color: var(--color-text-muted);
+    background: var(--color-surface-hover);
+  }
+  /* Selected: a strong yellow border and a bolder count; the label stays white, the count grey.
+     The extra border is a shadow and the pop is a transform, so the row never shifts. */
+  .sf-chip[aria-pressed="true"] {
+    background: var(--color-background);
+    border-color: var(--color-accent);
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+  }
+  .sf-chip.is-empty {
+    opacity: 0.45;
+  }
+  /* .bird-cards sets display: grid, which would beat the hidden attribute. */
+  ul[hidden],
+  .sf-chip[hidden] {
+    display: none;
+  }
+  .sf-n {
+    font-size: 1.15em;
+    font-weight: 400;
+    color: var(--color-text-muted);
+  }
+  [aria-pressed="true"] > .sf-n {
+    font-weight: 700;
+    transform: scale(1.12);
+  }
+  .sf-status {
+    margin: 0;
+    text-align: center;
+    color: var(--color-text-muted);
+  }
+  .sf-more-wrap {
+    font-size: 0.95rem;
+    display: flex;
+    justify-content: center;
+    margin-block: 0 var(--space-5);
+  }
+  /* Phones and tablets: the same one-row bar as on laptops, pinned under the header while the
+     cards scroll; the filters scroll sideways in their row. */
+  @media (max-width: 59.99rem) {
+    :global(.site-main:has(.sf)) {
+      padding-top: 0;
+      padding-bottom: 5.5rem; /* room for the count circle, so it never covers the last cards */
+    }
+    .sf {
+      margin-bottom: var(--space-2);
+      padding-block: var(--space-2);
+    }
+    /* The count: a yellow circle at the bottom right of the screen, only while a filter is on */
+    .sf-total {
+      position: fixed;
+      right: var(--space-3);
+      bottom: max(var(--space-3), env(safe-area-inset-bottom));
+      z-index: 6;
+      width: 4rem;
+      height: 4rem;
+      border-radius: 50%;
+      box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+      font-size: 1.15rem;
+    }
+    .sf-total:not(:empty)::after {
+      font-size: 0.65rem;
+    }
+    .sf-total:empty {
+      display: none;
+    }
+    .sf-row {
+      margin-left: 0;
+      justify-content: flex-start;
+      font-size: 0.8rem;
+      /* Room under the chips for the sideways scroll bar: phone scroll bars are drawn over the
+         content, so without it the bar sits on the chips' bottom edge */
+      padding-bottom: 10px;
+      scrollbar-color: var(--color-border-strong) transparent;
+    }
+    .sf-row::-webkit-scrollbar {
+      height: 4px;
+    }
+    .sf-row::-webkit-scrollbar-thumb {
+      background: var(--color-border-strong);
+      border-radius: 2px;
+    }
+    .sf-clear {
+      margin-right: 0;
+    }
+  }
+  /* The list view switch: phones only */
+  .sf-view {
+    display: none;
+  }
+  @media (max-width: 59.99rem) {
+    .sf-view {
+      flex: none;
+      display: none; /* the filters wrap onto rows now, so no list switch is needed */
+      place-items: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      padding: 0;
+      border: 1.5px solid var(--color-border-strong);
+      border-radius: 50%;
+      background: none;
+      color: var(--color-text);
+      cursor: pointer;
+    }
+    .sf-view[aria-pressed="true"] {
+      border-color: var(--color-accent);
+      color: var(--color-accent);
+    }
+    /* As a list: the switch and clear button on top, the filters in rows under them */
+    .sf-line.is-list {
+      flex-wrap: wrap;
+    }
+    .sf-line.is-list .sf-row {
+      order: 2;
+      flex: 1 0 100%;
+      flex-direction: column;
+      gap: 0.35rem;
+      max-height: 55svh;
+      margin: 0;
+      padding-bottom: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+    .sf-line.is-list .sf-chip {
+      justify-content: space-between;
+      border-radius: 6px;
+      min-height: 2.75rem;
+      padding-inline: 0.9em;
+      font-size: 0.95rem;
+    }
+  }
+</style>

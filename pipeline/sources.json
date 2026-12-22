@@ -70,6 +70,30 @@
       "sha256": "e47793c49b31af5301501a0152c4ca025e5a9f7e60f3260a866a4d1bfde47bb0",
       "url": "https://api.ebird.org/v2/ref/",
       "notes": "eBird API reference data: states, districts, species lists and hotspots for India (pipeline/src/spike/ebird/fetch-reference.ts)."
+    },
+    {
+      "release_id": "wikidata-names-2026-12-12",
+      "source_id": "wikidata",
+      "version": "2026-12-12",
+      "published": "2026-12-12",
+      "status": "final",
+      "format": "json-dir",
+      "file": "wikidata/wikidata-names-2026-12-12",
+      "sha256": "5609904a358736d32ac99919061825d150f8da095910c815d3bb104514e3ae75",
+      "url": "https://query.wikidata.org/",
+      "notes": "Labels and aliases in hi, ta, ml, bn, mr, kn, te, gu, or, as (src/names/fetch.ts). CC0. Unreviewed: the loader drops names in the wrong script."
+    },
+    {
+      "release_id": "ebird-ebd-relOct-2026",
+      "source_id": "ebird-ebd",
+      "version": "relOct-2026",
+      "published": null,
+      "status": "final",
+      "format": "ebd",
+      "file": "ebird-ebd/ebird-ebd-relOct-2026",
+      "sha256": "f596e2c3c7ebbea64a92c8b8e4df6163520cda8ec67cb9cda5249873aeeed371",
+      "url": "https://ebird.org/data/download",
+      "notes": "eBird Basic Dataset for India, 1 Jan 2000 - 31 Oct 2026 (ebd_IN_200001_202612_smp_relOct-2026). Observation file only; the sampling event file is still to request. Non-commercial use under the eBird data terms; raw records are never published."
     }
   ]
 }

@@ -1,0 +1,165 @@
+---
+/**
+ * "Last seen" on the species page: the latest reports of the species in India from eBird's
+ * recent sightings (recent/species/{code}.json, the last `back` days, the latest report at each
+ * place): the newest five, each linked to its eBird
+ * checklist. Loaded in the browser, so it is as fresh as the sightings files, not the build;
+ * district and state names come from places.json. No file means no report in the window.
+ * Private locations have no name and show as "a private location"; notable reports eBird has
+ * not yet accepted are marked unconfirmed. A button opens the bird's eBird map, which has every
+ * report, not just the last 30 days.
+ */
+import ChamferButton from "./ChamferButton.astro";
+
+interface Props {
+  slug: string;
+}
+
+const { slug } = Astro.props;
+const base = (import.meta.env.PUBLIC_DATA_URL || "/data").replace(/\/$/, "");
+---
+
+<section
+  class="facts last-seen"
+  aria-labelledby="last-seen-title"
+  aria-busy="true"
+  data-last-seen
+  data-slug={slug}
+  data-base={base}
+>
+  <h2 id="last-seen-title">Last seen</h2>
+  <p class="last-seen__head" data-head>Loading recent sightings…</p>
+  <ol class="last-seen__list" data-list hidden></ol>
+  <p class="last-seen__credit muted" data-credit hidden></p>
+  <div class="last-seen__more">
+    <ChamferButton variant="outline" href={`https://ebird.org/map/${slug}`}>
+      See all sightings on eBird
+    </ChamferButton>
+  </div>
+</section>
+
+<script>
+  import { ebirdChecklistUrl, type PlacesIndex, type RecentFile, stateOf, unpackRecent } from "@parava/shared";
+
+  const SHOWN = 5;
+
+  const date = (at: string) =>
+    new Date(`${at.slice(0, 10)}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  const birds = (n: number | null) => (n === null ? null : `${n} bird${n === 1 ? "" : "s"}`);
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-last-seen]")) {
+    const { slug = "", base = "/data" } = root.dataset;
+    const head = root.querySelector<HTMLElement>("[data-head]")!;
+    const list = root.querySelector<HTMLOListElement>("[data-list]")!;
+    const credit = root.querySelector<HTMLElement>("[data-credit]")!;
+
+    (async () => {
+      try {
+        const [res, placesRes] = await Promise.all([
+          fetch(`${base}/recent/species/${slug}.json`),
+          fetch(`${base}/places.json`),
+        ]);
+        const places = placesRes.ok ? ((await placesRes.json()) as PlacesIndex) : null;
+        if (res.status === 404) {
+          const back = places?.recentBack ?? 30;
+          head.textContent = `Not reported in India in the last ${back} days.`;
+          return;
+        }
+        if (!res.ok) throw new Error(String(res.status));
+        const file = (await res.json()) as RecentFile;
+
+        const district = new Map(places?.districts.map((d) => [d.code, d.name]) ?? []);
+        const state = new Map(places?.states.map((s) => [s.code, s.name]) ?? []);
+        const where = (code: string) =>
+          [district.get(code), state.get(stateOf(code))].filter(Boolean).join(", ") || code;
+
+        const all = unpackRecent(file).sort((a, b) => b.at.localeCompare(a.at));
+        const latest = all[0];
+        if (!latest) {
+          head.textContent = `Not reported in India in the last ${file.back} days.`;
+          return;
+        }
+
+        // The list says it all; the line is only for loading and "not reported"
+        head.hidden = true;
+
+        for (const s of all.slice(0, SHOWN)) {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = ebirdChecklistUrl(s.subId);
+          a.textContent = s.locName ?? "A private location";
+          const meta = [date(s.at), where(s.district), birds(s.n), s.unconfirmed ? "unconfirmed" : null]
+            .filter(Boolean)
+            .join(" · ");
+          li.append(a, Object.assign(document.createElement("span"), { className: "muted", textContent: meta }));
+          list.append(li);
+        }
+        list.hidden = false;
+
+        const reports = all.length;
+        const updated = new Date(file.fetchedAt).toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        });
+        credit.textContent =
+          `Reported at ${reports} place${reports === 1 ? "" : "s"} in the last ${file.back} days. ` +
+          `Sightings from eBird, updated ${updated}.`;
+        credit.hidden = false;
+      } catch {
+        head.textContent = "Couldn't load recent sightings.";
+      } finally {
+        root.removeAttribute("aria-busy");
+      }
+    })();
+  }
+</script>
+
+<style>
+  /* A flex column, so the list can scroll inside the box when the page squeezes it */
+  .last-seen {
+    display: flex;
+    flex-direction: column;
+  }
+  .last-seen__list {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-brand) transparent;
+  }
+  .last-seen h2 {
+    text-align: center;
+    margin-bottom: var(--space-1);
+  }
+  .last-seen__head {
+    margin: 0;
+  }
+  .last-seen__list {
+    display: grid;
+    gap: var(--space-1);
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .last-seen__list :global(li) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--space-3);
+    padding-block: var(--space-1);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .last-seen__list :global(li:last-child) {
+    border-bottom: 0;
+  }
+  .last-seen__more {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--space-3);
+  }
+  .last-seen__credit {
+    margin: var(--space-2) 0 0;
+    font-size: var(--type-small);
+  }
+</style>

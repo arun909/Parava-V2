@@ -1,0 +1,54 @@
+{
+  "about": "eBird Sensitive Species that occur in India: their records are left out of the eBird Basic Dataset where and when they are sensitive. 'states' is 'all' (all of India) or eBird state codes; 'from'/'to' (MM-DD) limit a rule to part of the year. Globally sensitive species are hidden everywhere, so 'all'.",
+  "source": "https://support.ebird.org/en/support/solutions/articles/48000803210-sensitive-species-in-ebird",
+  "pageModified": "2026-05-15",
+  "checked": "2026-12-15",
+  "species": [
+    { "code": "indbus1", "en": "Great Indian Bustard", "sci": "Ardeotis nigriceps", "rules": [{ "states": "all" }] },
+    { "code": "lesflo2", "en": "Lesser Florican", "sci": "Sypheotides indicus", "rules": [{ "states": "all" }] },
+    { "code": "sakfal1", "en": "Saker Falcon", "sci": "Falco cherrug", "rules": [{ "states": "all" }] },
+    { "code": "derpar1", "en": "Derbyan Parakeet", "sci": "Psittacula derbiana", "rules": [{ "states": "all" }] },
+    { "code": "grnava1", "en": "Green Munia", "sci": "Amandava formosa", "rules": [{ "states": "all" }] },
+    { "code": "roeowl1", "en": "Indian Eagle-Owl", "sci": "Bubo bengalensis", "rules": [{ "states": "all" }] },
+    {
+      "code": "grehor1",
+      "en": "Great Hornbill",
+      "sci": "Buceros bicornis",
+      "rules": [{ "states": ["IN-GA", "IN-KA", "IN-KL", "IN-MH", "IN-TN"] }]
+    },
+    { "code": "sarcra1", "en": "Sarus Crane", "sci": "Antigone antigone", "rules": [{ "states": ["IN-CT"] }] },
+    {
+      "code": "macbus1",
+      "en": "Asian Houbara",
+      "sci": "Chlamydotis macqueenii",
+      "rules": [{ "states": ["IN-GJ", "IN-RJ"] }]
+    },
+    {
+      "code": "soclap1",
+      "en": "Sociable Lapwing",
+      "sci": "Vanellus gregarius",
+      "rules": [
+        { "states": ["IN-GJ", "IN-RJ"], "from": "01-01", "to": "03-31" },
+        { "states": ["IN-GJ", "IN-RJ"], "from": "11-01", "to": "12-31" }
+      ]
+    },
+    {
+      "code": "indski1",
+      "en": "Indian Skimmer",
+      "sci": "Rynchops albicollis",
+      "rules": [{ "states": "all", "from": "02-01", "to": "07-31" }]
+    },
+    {
+      "code": "blbter1",
+      "en": "Black-bellied Tern",
+      "sci": "Sterna acuticauda",
+      "rules": [{ "states": "all", "from": "02-01", "to": "06-30" }]
+    },
+    {
+      "code": "yebbun",
+      "en": "Yellow-breasted Bunting",
+      "sci": "Emberiza aureola",
+      "rules": [{ "states": "all", "from": "05-01", "to": "07-31" }]
+    }
+  ]
+}

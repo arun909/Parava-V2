@@ -1,0 +1,243 @@
+---
+/**
+ * Type test (design step 3): three multi-script candidates side by side with real local
+ * names from Wikidata (labels fetched 26 Nov 2026; unreviewed). Fonts load from Google Fonts
+ * for this test only; production self-hosts trimmed files. Hidden: noindex, not in the nav.
+ */
+const candidates = [
+  {
+    id: "anek",
+    name: "Anek",
+    by: "Ek Type, Mumbai",
+    stack:
+      '"Anek Latin", "Anek Devanagari", "Anek Bangla", "Anek Tamil", "Anek Malayalam", "Anek Kannada", "Anek Telugu", "Anek Gujarati", "Anek Odia", "Anek Gurmukhi", sans-serif',
+  },
+  {
+    id: "noto",
+    name: "Noto Sans",
+    by: "Google, many designers",
+    stack:
+      '"Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Malayalam", "Noto Sans Kannada", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Oriya", "Noto Sans Gurmukhi", sans-serif',
+  },
+  {
+    id: "baloo",
+    name: "Baloo 2",
+    by: "Ek Type, Mumbai",
+    stack:
+      '"Baloo 2", "Baloo Da 2", "Baloo Thambi 2", "Baloo Chettan 2", "Baloo Tamma 2", "Baloo Tammudu 2", "Baloo Bhai 2", "Baloo Bhaina 2", "Baloo Paaji 2", sans-serif',
+  },
+];
+
+const anek = ["Latin", "Devanagari", "Bangla", "Tamil", "Malayalam", "Kannada", "Telugu", "Gujarati", "Odia", "Gurmukhi"]
+  .map((s) => `family=Anek+${s}:wdth,wght@75..125,300..800`)
+  .join("&");
+const noto = ["", "+Devanagari", "+Bengali", "+Tamil", "+Malayalam", "+Kannada", "+Telugu", "+Gujarati", "+Oriya", "+Gurmukhi"]
+  .map((s) => `family=Noto+Sans${s}:wght@400..700`)
+  .join("&");
+const baloo = ["2", "Da+2", "Thambi+2", "Chettan+2", "Tamma+2", "Tammudu+2", "Bhai+2", "Bhaina+2", "Paaji+2"]
+  .map((s) => `family=Baloo+${s}:wght@400..700`)
+  .join("&");
+const serifs = "family=Newsreader:ital,opsz,wght@1,6..72,400&family=Source+Serif+4:ital,opsz,wght@1,8..60,400";
+const fontCss = [anek, noto, baloo, serifs].map((q) => `https://fonts.googleapis.com/css2?${q}&display=swap`);
+
+// Real Wikidata labels; each picked to stress its script (conjuncts, nukta, long names).
+const names = [
+  { lang: "hi", language: "Hindi", script: "Devanagari", local: "अमूर फ़ाल्कन", en: "Amur Falcon" },
+  { lang: "mr", language: "Marathi", script: "Devanagari", local: "पट्टकादंब", en: "Bar-headed Goose" },
+  { lang: "bn", language: "Bengali", script: "Bengali", local: "দাগি রাজহাঁস", en: "Bar-headed Goose" },
+  { lang: "as", language: "Assamese", script: "Bengali", local: "ধৃতিৰাজ", en: "Bar-headed Goose" },
+  { lang: "ta", language: "Tamil", script: "Tamil", local: "மலபார் சீகாரப் பூங்குருவி", en: "Malabar Whistling Thrush" },
+  { lang: "ml", language: "Malayalam", script: "Malayalam", local: "മലമുഴക്കി വേഴാമ്പൽ", en: "Great Hornbill" },
+  { lang: "kn", language: "Kannada", script: "Kannada", local: "ಗೋಪೀ ಹಕ್ಕಿ", en: "Malabar Whistling Thrush" },
+  { lang: "te", language: "Telugu", script: "Telugu", local: "పొనంగిపిట్", en: "Indian Pitta" },
+  { lang: "gu", language: "Gujarati", script: "Gujarati", local: "ઇન્દ્રરાજ", en: "Malabar Whistling Thrush" },
+  { lang: "or", language: "Odia", script: "Odia", local: "ବୃହତ ଫ୍ଲେମିଙ୍ଗୋ", en: "Greater Flamingo" },
+  { lang: "pa", language: "Punjabi", script: "Gurmukhi", local: "ਨੌਰੰਗਾ", en: "Indian Pitta" },
+];
+
+const sizes = [
+  { label: "Payload, regular + semibold, trimmed to static instances", anek: "Latin 38 KB · Devanagari 184 KB · Bengali 111 KB · Tamil 48 KB", noto: "Latin 34 KB · Devanagari 117 KB · Bengali 105 KB · Tamil 49 KB (variable)", baloo: "Latin 30 KB · Devanagari 112 KB · Tamil 37 KB (variable)" },
+  { label: "Payload, full variable files from Google Fonts", anek: "Latin 101 KB · Devanagari 709 KB · Bengali 437 KB · Tamil 193 KB", noto: "as above", baloo: "as above" },
+  { label: "Axes", anek: "weight 100–800, width 75–125", noto: "weight 100–900 (width only in Latin)", baloo: "weight 400–800" },
+  { label: "Tabular figures (tnum)", anek: "Latin only", noto: "Latin only", baloo: "—" },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Type test · Parava</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    {fontCss.map((href) => <link rel="stylesheet" href={href} />)}
+    <style is:global>
+      :root { --g1: #f3f3f1; --g2: #e4e4e1; --g3: #c9c9c5; --g7: #555552; --ink: #1a1a1a; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--g1); }
+      main { max-width: 80rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+      h1 { font-size: 1.8rem; margin: 0 0 0.25rem; }
+      h2 { font-size: 1.25rem; margin: 2.5rem 0 0.25rem; }
+      p.lede, p.hint { color: var(--g7); margin: 0 0 1rem; max-width: 60rem; }
+      .grid { display: grid; grid-template-columns: 9rem repeat(3, minmax(0, 1fr)); background: #fff; border: 1px solid var(--g2); border-radius: 6px; overflow-x: auto; }
+      .grid > div { padding: 0.75rem 1rem; border-top: 1px solid var(--g2); min-width: 14rem; }
+      .grid > .h { border-top: 0; font-weight: 700; background: var(--g2); }
+      .grid > .k { min-width: 9rem; font-size: 0.82rem; color: var(--g7); }
+      .k b { display: block; color: var(--ink); font-size: 0.95rem; }
+      .local { font-size: 1.5rem; line-height: 1.5; }
+      .en-small { font-size: 0.82rem; color: var(--g7); }
+      .lbl { font-size: 13px; font-weight: 600; }
+      .card { background: #fff; border: 1px solid var(--g2); border-radius: 6px; padding: 1.25rem; }
+      .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; }
+      .tag { font-size: 0.72rem; color: var(--g7); text-transform: none; letter-spacing: 0.02em; margin-bottom: 0.75rem; font-family: system-ui, sans-serif; }
+      .stack-h1 { font-size: 2.6rem; line-height: 1.08; font-weight: 650; margin: 0; }
+      .stack-local { font-size: 1.4rem; margin: 0.2rem 0 0; }
+      .stack-sci { font-size: 1.05rem; margin: 0.2rem 0 0; color: var(--g7); }
+      .answer { margin-top: 1rem; padding: 1rem; background: var(--g1); border-radius: 6px; }
+      .answer .l { font-size: 1.35rem; line-height: 1.35; }
+      .answer .e { font-size: 0.95rem; color: var(--g7); }
+      .now { display: inline-block; padding: 0 0.5rem; border-radius: 999px; background: var(--ink); color: #fff; font-size: 0.75rem; font-weight: 700; vertical-align: 0.2em; }
+      .body { font-size: 17px; margin-top: 0.75rem; }
+      .display { font-family: "Anek Latin", sans-serif; font-size: clamp(2rem, 1.2rem + 3vw, 3.5rem); line-height: 1.05; font-weight: 650; margin: 0.25rem 0 1rem; }
+      .sci { font-size: 1.6rem; margin: 0.25rem 0; }
+      .lh { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+      .lh p { margin: 0; font-size: 1.35rem; width: 9.5em; background: repeating-linear-gradient(var(--g2) 0 1px, transparent 1px 100%); }
+      .nums { font-size: 1.1rem; text-align: right; width: 8rem; }
+      .nums div { border-top: 1px solid var(--g2); }
+      table { border-collapse: collapse; width: 100%; background: #fff; font-size: 0.9rem; }
+      th, td { text-align: left; padding: 0.6rem 0.75rem; border-top: 1px solid var(--g2); vertical-align: top; }
+      th { background: var(--g2); }
+      :lang(hi), :lang(mr), :lang(bn), :lang(as), :lang(ta), :lang(ml), :lang(kn), :lang(te), :lang(gu), :lang(or), :lang(pa) { line-height: 1.6; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="/wireframe/">‹ Wireframes</a></p>
+      <h1>Type test</h1>
+      <p class="lede">
+        Three type families that each cover Latin and all nine Indian scripts we need. The local names
+        are real Wikidata labels (unreviewed). Look at three things: do the scripts look like one
+        family, do conjuncts and vowel signs stay clear at small sizes, and does each name sit well
+        under the English headline.
+      </p>
+
+      <h2>1. Local names in every script</h2>
+      <p class="hint">24 px (name size on the species page) and 13 px semibold (label size).</p>
+      <div class="grid">
+        <div class="h k">Language</div>
+        {candidates.map((c) => <div class="h">{c.name} <span class="en-small">· {c.by}</span></div>)}
+        {
+          names.map((n) => (
+            <>
+              <div class="k">
+                <b>{n.language}</b>
+                {n.script}
+              </div>
+              {candidates.map((c) => (
+                <div style={`font-family:${c.stack}`}>
+                  <div class="local" lang={n.lang}>{n.local}</div>
+                  <div class="lbl" lang={n.lang}>{n.local} · {n.en}</div>
+                </div>
+              ))}
+            </>
+          ))
+        }
+      </div>
+
+      <h2>2. On the page: name stack and answer</h2>
+      <p class="hint">The top of the species page at real sizes, in English and in a Hindi interface (sample translation).</p>
+      <div class="cols">
+        {
+          candidates.map((c) => (
+            <div class="card" style={`font-family:${c.stack}`}>
+              <div class="tag">{c.name}</div>
+              <p class="stack-h1">Malabar Whistling Thrush</p>
+              <p class="stack-local" lang="ta">மலபார் சீகாரப் பூங்குருவி</p>
+              <p class="stack-sci" style="font-family:Newsreader, serif; font-style: italic">Myophonus horsfieldii</p>
+              <div class="answer">
+                <div class="l"><span class="now">Now</span> <strong>Likely</strong> in Tamil Nadu this week</div>
+                <div class="e">Reported 24 times at 24 places in the last 30 days · last 22 Nov</div>
+              </div>
+              <div class="answer" lang="hi">
+                <div class="l"><span class="now">अभी</span> इस हफ़्ते केरल में <strong>संभावित</strong></div>
+                <div class="e">पिछले 30 दिनों में 13 जगहों पर 13 बार देखा गया · आख़िरी बार 22 नवंबर</div>
+              </div>
+              <p class="body">
+                Asian Koel (<span lang="hi">कोयल</span>, <span lang="ta">ஆசியக் குயில்</span>) is
+                heard far more often than it is seen.
+              </p>
+            </div>
+          ))
+        }
+      </div>
+
+      <h2>3. Anek's width axis for headings</h2>
+      <p class="hint">The same family can give headlines their own character without adding another font. Each extra static instance costs about 19 KB in Latin.</p>
+      <div class="card">
+        {
+          [75, 87.5, 100, 112.5].map((w) => (
+            <>
+              <div class="tag">width {w}, weight 650</div>
+              <p class="display" style={`font-variation-settings: "wdth" ${w}`}>
+                Follow India's birds through the seasons
+              </p>
+            </>
+          ))
+        }
+      </div>
+
+      <h2>4. Scientific names</h2>
+      <p class="hint">Anek has no italic, so a browser would slant it artificially. The real options are a serif italic.</p>
+      <div class="cols">
+        <div class="card">
+          <div class="tag">Newsreader Italic · 61 KB</div>
+          <p class="sci" style="font-family:Newsreader, serif; font-style: italic">Pitta brachyura (Linnaeus, 1766)</p>
+        </div>
+        <div class="card">
+          <div class="tag">Source Serif 4 Italic · 49 KB</div>
+          <p class="sci" style='font-family:"Source Serif 4", serif; font-style: italic'>Pitta brachyura (Linnaeus, 1766)</p>
+        </div>
+        <div class="card">
+          <div class="tag">Anek with a fake slant (what to avoid)</div>
+          <p class="sci" style='font-family:"Anek Latin", sans-serif; font-style: italic'>Pitta brachyura (Linnaeus, 1766)</p>
+        </div>
+      </div>
+
+      <h2>5. Line height with Indian scripts</h2>
+      <p class="hint">A long Malayalam name wrapped onto two lines at 1.2, 1.5 and 1.75. Vowel signs above and below must not touch the next line. Shown in Anek.</p>
+      <div class="lh card" style={`font-family:${candidates[0]?.stack}`}>
+        {
+          [1.2, 1.5, 1.75].map((lh) => (
+            <div>
+              <div class="tag">line-height {lh}</div>
+              <p lang="ml" style={`line-height:${lh}`}>മലമുഴക്കി വേഴാമ്പൽ ചെങ്കാലൻ പുള്ള് ചൂളക്കാക്ക</p>
+            </div>
+          ))
+        }
+      </div>
+
+      <h2>6. Numbers in columns</h2>
+      <p class="hint">Proportional vs tabular figures in Anek, using Indian digit grouping.</p>
+      <div class="cols">
+        <div class="card" style='font-family:"Anek Latin"'>
+          <div class="tag">Anek, proportional</div>
+          <div class="nums"><div>1,23,456</div><div>11,111</div><div>82</div><div>7</div></div>
+        </div>
+        <div class="card" style='font-family:"Anek Latin"; font-variant-numeric: tabular-nums'>
+          <div class="tag">Anek, tabular-nums</div>
+          <div class="nums"><div>1,23,456</div><div>11,111</div><div>82</div><div>7</div></div>
+        </div>
+      </div>
+
+      <h2>7. Measurements</h2>
+      <p class="hint">Measured 26 Nov 2026 from the Google Fonts files; trimmed sizes are static instances made with fontTools at width 100.</p>
+      <table>
+        <thead><tr><th></th>{candidates.map((c) => <th>{c.name}</th>)}</tr></thead>
+        <tbody>
+          {sizes.map((r) => <tr><th>{r.label}</th><td>{r.anek}</td><td>{r.noto}</td><td>{r.baloo}</td></tr>)}
+        </tbody>
+      </table>
+    </main>
+  </body>
+</html>

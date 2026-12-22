@@ -1,0 +1,131 @@
+---
+/**
+ * Hero: four fixed numbers that show what the site is built on. They are read at build time, so
+ * they follow each data refresh; one whose data is missing is left out.
+ */
+import { ebdBundle, speciesIndex } from "../lib/data";
+import { siteStats } from "../lib/near-data";
+
+const stats = siteStats();
+/** Approved eBird records since 2000, over every species: what the site's results come from. */
+const records = speciesIndex().reduce((n, s) => n + (ebdBundle(s.slug)?.profile?.nRecords ?? 0), 0);
+const num = new Intl.NumberFormat("en-IN");
+
+const figures = [
+  { n: stats.species, value: num.format(stats.species), label: "bird species" },
+  { n: stats.migrants, value: num.format(stats.migrants), label: "migratory birds tracked" },
+  // Rounded down, so the "+" is always true
+  { n: records, value: `${Math.floor(records / 1e6)} million+`, label: "eBird records processed" },
+  { n: stats.districts, value: num.format(stats.districts), label: "districts covered" },
+].filter((f) => f.n > 0);
+---
+
+{
+  figures.length > 0 && (
+    <ul class="stats">
+      {figures.map((f) => (
+        <li>
+          <strong>{f.value}</strong>
+          <span>{f.label}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+<style>
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .stats li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: var(--space-3);
+  }
+  /* Thin lines between the numbers: a cross when two by two, upright ones in a row */
+  .stats li:nth-child(odd) {
+    padding-left: 0;
+  }
+  .stats li:nth-child(even) {
+    border-left: 1px solid var(--color-support);
+  }
+  .stats li:nth-child(n + 3) {
+    border-top: 1px solid var(--color-support);
+  }
+  .stats strong {
+    color: var(--color-text);
+    font-family: var(--font-display);
+    font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.875rem);
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .stats span {
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+  /* Phones and tablets: always one row of big numbers that scrolls sideways, snapping to
+     each figure; a fade on the right edge hints there is more. */
+  @media (max-width: 59.99rem) {
+    .stats {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      mask-image: linear-gradient(90deg, #000 85%, transparent);
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .stats::-webkit-scrollbar {
+      display: none;
+    }
+    .stats li:nth-child(n) {
+      flex: 0 0 auto;
+      scroll-snap-align: start;
+      gap: 0.2rem;
+      padding: 0.25rem var(--space-3);
+      border-top: 0;
+    }
+    .stats li:first-child {
+      padding-left: 0;
+    }
+    .stats li:last-child {
+      padding-right: var(--space-5); /* room to scroll the last figure clear of the fade */
+    }
+    .stats li + li {
+      border-left: 1px solid var(--color-support);
+    }
+    .stats strong {
+      font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem);
+    }
+    .stats span {
+      max-width: 9em;
+      font-size: 0.875rem;
+      line-height: 1.3;
+    }
+  }
+  /* Laptop (and phones in "desktop site" mode): one row of four */
+  @media (min-width: 60rem) {
+    .stats {
+      grid-template-columns: repeat(4, auto);
+    }
+    .stats li:nth-child(n) {
+      padding: 0.25rem var(--space-3);
+      border-top: 0;
+    }
+    .stats li:nth-child(1) {
+      padding-left: 0;
+    }
+    .stats li + li {
+      border-left: 1px solid var(--color-support);
+    }
+    .stats li:nth-child(4) {
+      padding-right: 0;
+    }
+  }
+</style>

@@ -9,6 +9,9 @@
   },
   "dependencies": {
     "@duckdb/node-api": "^2.0.0-r.1",
-    "@parava/shared": "workspace:*"
+    "@mapbox/vector-tile": "^3.0.0",
+    "@parava/shared": "workspace:*",
+    "geotiff": "^3.0.5",
+    "pbf": "^5.2.0"
   }
 }

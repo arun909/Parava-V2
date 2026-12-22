@@ -1,5 +1,6 @@
 import { copyFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { EBD_ERAS, RATE_RULE } from "@parava/shared";
 import { baseChecks, errorsOf } from "../checks.ts";
 import { type Db, ident, lit, nz } from "../duck.ts";
 import type { ReleaseEntry } from "../manifest.ts";
@@ -51,6 +52,29 @@ export const cell25Sql = (lat: string, lon: string): string =>
 /** The birding week in SQL; must match week48() in shared/src/week.ts. */
 export const week48Sql = (d: string): string =>
   `((month(${d}) - 1) * 4 + least((day(${d}) - 1) // 7, 3) + 1)`;
+
+/** The data era of a year in SQL; the boundaries are EBD_ERAS in shared/src/ebd.ts. */
+export function eraSql(year: string): string {
+  const newestFirst = [...EBD_ERAS].reverse();
+  const first = EBD_ERAS[0]?.era ?? "sparse";
+  return `CASE ${newestFirst.map((e) => `WHEN ${year} >= ${e.from} THEN ${lit(e.era)}`).join(" ")} ELSE ${lit(first)} END`;
+}
+
+/**
+ * SQL: true when a checklist can give a reporting rate (RATE_RULE in shared/src/ebd.ts),
+ * over ebd_checklist's columns (complete, protocol, duration_min, distance_km, lat, lon);
+ * `alias` qualifies them. The one definition: "Where and when" and the loader both use it.
+ */
+export function rateOkSql(alias?: string): string {
+  const c = (col: string) => (alias ? `${alias}.${col}` : col);
+  const protocol = RATE_RULE.protocols
+    .map((p) => `lower(coalesce(${c("protocol")}, '')) LIKE ${lit(`%${p}%`)}`)
+    .join(" OR ");
+  return `(coalesce(${c("complete")}, FALSE) AND (${protocol})
+    AND coalesce(${c("duration_min")}, 0) <= ${RATE_RULE.maxMinutes}
+    AND coalesce(${c("distance_km")}, 0) <= ${RATE_RULE.maxKm}
+    AND ${c("lat")} IS NOT NULL AND ${c("lon")} IS NOT NULL)`;
+}
 
 /** Treat a placeholder such as 'NA' as blank in every column of a staged table. */
 export async function blankOut(db: Db, table: string, placeholder: string): Promise<void> {

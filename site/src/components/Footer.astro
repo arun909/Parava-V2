@@ -1,0 +1,91 @@
+---
+/**
+ * Site footer: the wordmark and a one-line description, and the site's sections.
+ */
+import { primaryNav, socials } from "../lib/nav";
+import CoffeeButton from "./CoffeeButton.astro";
+
+const aboutLinks = [
+  { href: "/about/#method", label: "How it works" },
+  { href: "/about/#sources", label: "Data sources" },
+  { href: "/about/#photo-credits", label: "Photo credits" },
+  { href: "/about/#ethics", label: "Birding ethics" },
+];
+---
+
+<footer class="site-footer theme-dark">
+  <div class="container site-footer__inner">
+    <div class="site-footer__brand">
+      <a class="site-footer__wordmark" href="/">Parava</a>
+      <p>A free, non-commercial guide to India's birds, built by birders.</p>
+    </div>
+
+    <nav class="site-footer__nav" aria-label="Footer">
+      <div>
+        <h2 class="site-footer__heading">Explore</h2>
+        <ul class="site-footer__links">
+          {
+            primaryNav.map((item) => (
+              <li>
+                <a href={item.href}>{item.label}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="site-footer__about">
+        <h2 class="site-footer__heading">About</h2>
+        <ul class="site-footer__links">
+          {
+            aboutLinks.map((item) => (
+              <li>
+                <a href={item.href}>{item.label}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div>
+        <h2 class="site-footer__heading">Connect with us</h2>
+        <ul class="site-footer__links">
+          {
+            socials.map((item, i) => (
+              <li>
+                <a
+                  class="site-footer__social"
+                  href={item.href}
+                  {...(item.href.startsWith("http") ? { rel: "noopener me", target: "_blank" } : {})}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke={item.colours ? `url(#footer-social-${i})` : "currentColor"}
+                    stroke-width="1.8"
+                    aria-hidden="true"
+                  >
+                    {
+                      item.colours && (
+                        <defs>
+                          <linearGradient id={`footer-social-${i}`} gradientUnits="userSpaceOnUse" x1="3" y1="21" x2="21" y2="3">
+                            {item.colours.map((c, j, all) => (
+                              <stop offset={j / (all.length - 1)} stop-color={c} />
+                            ))}
+                          </linearGradient>
+                        </defs>
+                      )
+                    }
+                    <g set:html={item.icon} />
+                  </svg>
+                  {item.name}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="site-footer__coffee"><CoffeeButton /></div>
+      </div>
+    </nav>
+  </div>
+</footer>

@@ -1,0 +1,109 @@
+---
+/**
+ * The fact tiles under "Who I am" and "How I live" on the species page (lib/glance-data.ts). Each
+ * is a button that opens the tab with more about it (SpeciesEbd.astro).
+ */
+import type { SpeciesDetail } from "@parava/shared";
+import { glance } from "../lib/glance-data";
+
+interface Props {
+  sp: SpeciesDetail;
+}
+
+const tiles = glance(Astro.props.sp);
+---
+
+{
+  tiles.length > 0 && (
+    <section class="glance" aria-labelledby="glance-title">
+      <h2 id="glance-title" class="visually-hidden">Did you know?</h2>
+      <ul>
+        {tiles.map((t) => (
+          <li>
+            <button type="button" class="glance__tile theme-light" data-open-tab={t.tab}>
+              <span class="glance__label">{t.label}</span>
+              <strong>{t.value}</strong>
+              <span class="glance__detail">{t.detail}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+<script>
+  for (const b of document.querySelectorAll<HTMLButtonElement>("[data-open-tab]")) {
+    b.addEventListener("click", () => {
+      const tab = document.getElementById(`records-tab-${b.dataset.openTab}`);
+      tab?.click();
+      tab?.focus();
+    });
+  }
+</script>
+
+<style>
+  .glance {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .glance ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .glance li {
+    display: grid;
+    min-width: 0;
+  }
+  .glance__tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-top: 3px solid var(--color-brand);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    line-height: 1.3;
+    text-align: left;
+  }
+  .glance__tile {
+    cursor: pointer;
+  }
+  .glance__tile:hover {
+    border-color: var(--color-accent);
+  }
+  .glance__tile:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .glance__label,
+  .glance__detail {
+    color: var(--color-text-muted);
+    font-size: var(--type-small);
+  }
+  .glance strong {
+    font-size: 1.1875rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  /* A tall screen has room for bigger tiles, two by two */
+  @media (min-width: 78rem) and (min-height: 62rem) {
+    .glance ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .glance__tile {
+      gap: var(--space-1);
+      padding: var(--space-3);
+    }
+    .glance strong {
+      font-size: 1.625rem;
+    }
+  }
+</style>
