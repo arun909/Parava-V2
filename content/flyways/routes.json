@@ -1,5 +1,22 @@
 {
   "$comment": "Pilot species for migration routes (bun run routes:build). Each window [west, south, east, north] keeps the population that reaches India and drops others, so they don't pull the monthly centre. Windows are a first guess and need review by someone who knows each species. gbifName is only needed when GBIF uses a different scientific name.",
+  "gbifNamesComment": "GBIF names for species that keep the default window but whose eBird 2025 name GBIF's backbone doesn't know (newer genus or a recent split). A split species gets the name of the part that reaches India, or the lumped species when the window already leaves out the other populations. A three-part name is a subspecies.",
+  "gbifNames": {
+    "lirplo": "Charadrius dubius",
+    "lobplo1": "Charadrius placidus",
+    "lessap1": "Charadrius atrifrons",
+    "casgul4": "Larus vegae mongolicus",
+    "litbit1": "Ixobrychus minutus",
+    "strher1": "Butorides striata",
+    "japspa1": "Accipiter gularis",
+    "levspa1": "Accipiter brevipes",
+    "grfhaw1": "Accipiter soloensis",
+    "rerswa8": "Hirundo rufula",
+    "spwsta1": "Saroglossa spiloptera",
+    "bcrthr1": "Monticola cinclorhynchus",
+    "yevflo1": "Dicaeum chrysorrheum",
+    "sibpip1": "Anthus rubescens"
+  },
   "species": [
     {
       "code": "amufal1",

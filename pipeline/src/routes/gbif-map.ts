@@ -128,14 +128,20 @@ interface GbifMatch {
   scientificName?: string;
 }
 
-/** GBIF backbone key for a species name; throws unless the match is exact and at species rank. */
+/**
+ * GBIF backbone key for a species name, or a subspecies for a three-part name (a split GBIF
+ * still lumps, e.g. 'Larus vegae mongolicus'); throws unless the match is exact at that rank.
+ */
 export async function gbifSpeciesKey(name: string): Promise<{ key: number; matched: string }> {
-  const url = `${API}/v1/species/match?rank=SPECIES&strict=true&class=Aves&scientificName=${encodeURIComponent(name)}`;
+  const rank = name.trim().split(/\s+/).length === 3 ? "SUBSPECIES" : "SPECIES";
+  const url = `${API}/v1/species/match?rank=${rank}&strict=true&class=Aves&scientificName=${encodeURIComponent(name)}`;
   const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
   if (!res.ok) throw new Error(`GBIF match ${name}: HTTP ${res.status}`);
   const m = (await res.json()) as GbifMatch;
-  if (m.matchType !== "EXACT" || m.rank !== "SPECIES" || !m.usageKey) {
-    throw new Error(`GBIF has no exact species match for ${name} (${m.matchType}); set gbifName`);
+  if (m.matchType !== "EXACT" || m.rank !== rank || !m.usageKey) {
+    throw new Error(
+      `GBIF has no exact ${rank.toLowerCase()} match for ${name} (${m.matchType}); set gbifName`,
+    );
   }
   const key = m.status === "SYNONYM" && m.acceptedUsageKey ? m.acceptedUsageKey : m.usageKey;
   return { key, matched: m.scientificName ?? name };
