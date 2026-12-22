@@ -22,6 +22,7 @@
   --space-5: 2.5rem;
   --radius: 0.5rem;
   --max-width: 72rem;
+  --header-h: 3.5rem; /* fixed height of the site header bar */
 
   --font-body: var(--font-text);
 
@@ -30,14 +31,41 @@
   line-height: 1.55;
 }
 
-/* The footer sits on the page's own night in dark, so a rule marks where it starts. */
-:root[data-theme="dark"]:has(.hero) .site-footer {
-  border-top: 1px solid var(--color-border);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):has(.hero) .site-footer {
-    border-top: 1px solid var(--color-border);
+/* Phones and tablets only: the page scrollbar is a slim dark track with a green-to-yellow thumb that
+   widens on hover and turns all yellow while dragged.
+   Chrome, Edge and Safari use the ::-webkit-scrollbar parts; Firefox gets the plain colours
+   (setting scrollbar-color in Chrome would switch the gradient off, so it's Firefox only). */
+@media (max-width: 59.99rem) {
+  html::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
   }
+  html::-webkit-scrollbar-track {
+    background: var(--color-background);
+  }
+  html::-webkit-scrollbar-thumb {
+    border: 2px solid var(--color-background);
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--green-light), var(--yellow));
+  }
+  html::-webkit-scrollbar-thumb:hover {
+    border-width: 1px;
+  }
+  html::-webkit-scrollbar-thumb:active {
+    border-width: 1px;
+    background: var(--yellow);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    html {
+      scrollbar-width: thin;
+      scrollbar-color: var(--green-light) var(--color-background);
+    }
+  }
+}
+
+/* The footer is the same colour as the landing page, so a thin line marks where it starts. */
+:root:has(.hero) .site-footer {
+  border-top: 1px solid var(--color-border);
 }
 
 /* Display face: Anek Latin 650 at width 87.5, only at 24 px and up. */
@@ -105,6 +133,18 @@ a {
   padding-inline: var(--space-3);
 }
 
+/* Pages that use the whole screen (species page): no width cap, just side padding. */
+.container--full {
+  max-width: none;
+  padding-inline: clamp(var(--space-3), 3vw, var(--space-5));
+}
+
+/* Card-grid pages (species): wider, so five cards a row stay a good size. */
+.container--wide {
+  max-width: 100rem;
+  padding-inline: clamp(var(--space-3), 3vw, var(--space-5));
+}
+
 .muted {
   color: var(--color-text-muted);
 }
@@ -129,20 +169,26 @@ a {
   background: var(--color-surface);
 }
 
-/* Header: no bar, just a plain top row, laid out like a streaming-site header.
-   Wordmark top left with the nav right beside it; search on the far right. */
+/* Header: a full-width bar of fixed height (--header-h) on the surface colour.
+   Wordmark left, the nav centred, search on the right (on phones the nav follows the
+   wordmark, as there is no room to centre it). The contents stay in the page's width. */
 .site-header {
   position: relative; /* keeps it above the hero map, which is an absolute layer */
   z-index: 50;
-  width: min(var(--max-width), 100% - 2 * var(--space-3));
-  margin: 0.75rem auto 0;
+  height: var(--header-h);
+  background: var(--color-surface);
+  /* Its buttons would vanish on its own surface colour, so they take the page colour. */
+  --header-button-bg: var(--color-background);
+  border-bottom: 1px solid var(--color-border);
 }
 .site-header__inner {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: var(--space-3);
-  min-height: 2.75rem;
+  width: min(var(--max-width), 100% - 2 * var(--space-3));
+  height: 100%;
+  margin-inline: auto;
 }
 .site-header__brand {
   font-family: var(--font-display);
@@ -151,6 +197,21 @@ a {
   line-height: 1;
   color: var(--color-brand);
   text-decoration: none;
+}
+/* On a dark header the wordmark is white, as on the home page */
+.site-header.theme-dark .site-header__brand,
+.theme-dark .site-header .site-header__brand {
+  color: var(--white);
+}
+/* Phones and tablets: the wordmark is just a bold "P" */
+@media (max-width: 59.99rem) {
+  .site-header__brand.site-header__brand {
+    font-weight: 800;
+    font-size: 1.75rem;
+  }
+  .site-header__brand-rest {
+    display: none;
+  }
 }
 /* Nav starts right after the wordmark. On very narrow phones it can't fit, so it
    scrolls sideways. */
@@ -172,6 +233,34 @@ a {
   white-space: nowrap;
   font-size: 0.9375rem;
 }
+/* Phones: three sections fit beside the wordmark; About is a swipe away (and in the footer) */
+@media (max-width: 26rem) {
+  .site-header__inner {
+    gap: 0.625rem;
+  }
+  .site-nav__list {
+    gap: 0.625rem;
+  }
+}
+/* Phones: smaller wordmark, links and search button */
+@media (max-width: 35.99rem) {
+  .site-header__brand {
+    font-size: 1.2rem;
+  }
+  /* The links sit centred between the wordmark and search (auto margins drop to 0 if they overflow) */
+  .site-nav__list {
+    font-size: 0.8125rem;
+    margin-inline: auto;
+  }
+  .search-button {
+    width: 2rem;
+    height: 2rem;
+  }
+  .search-button svg {
+    width: 15px;
+    height: 15px;
+  }
+}
 .site-nav__list a {
   color: var(--color-text-muted);
   text-decoration: none;
@@ -179,64 +268,45 @@ a {
 .site-nav__list a:hover {
   color: var(--color-text);
 }
+/* Current page: yellow text (a deep yellow on the light pages, where the bright one can't be read). */
 .site-nav__list a[aria-current="page"] {
-  color: var(--color-text);
+  color: var(--color-nav-current);
   font-weight: 600;
 }
 
 /* Pages that open with the hero: the header floats over it and takes the hero's
    neutral ink, so nothing on the band is violet. */
 body:has(.hero) .site-header__brand,
-body:has(.hero) .site-nav__list a:hover,
-body:has(.hero) .site-nav__list a[aria-current="page"] {
+body:has(.hero) .site-nav__list a:hover {
   color: var(--color-text);
 }
 body:has(.hero) .site-nav__list a {
   color: var(--color-text-muted);
 }
+/* Phones and tablets: header links and search in full white (the page's main text colour)
+   and bold, so they stand out over the hero. The current page stays yellow. */
+@media (max-width: 59.99rem) {
+  .site-nav__list a,
+  body:has(.hero) .site-nav__list a,
+  .search-button.search-button {
+    color: var(--color-text);
+    font-weight: 700;
+  }
+  .site-nav__list a[aria-current="page"],
+  body:has(.hero) .site-nav__list a[aria-current="page"] {
+    color: var(--color-nav-current);
+  }
+  .search-button svg {
+    stroke-width: 2.5;
+  }
+}
 
-/* Right end of the header: the theme switch, then search. */
+/* Right end of the header: search. */
 .site-header__tools {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
-.theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  cursor: pointer;
-}
-.theme-toggle:hover {
-  border-color: var(--color-border-strong);
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-}
-.theme-toggle svg {
-  width: 1.125rem;
-  height: 1.125rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.theme-toggle[aria-pressed="true"] .theme-toggle__moon,
-.theme-toggle[aria-pressed="false"] .theme-toggle__sun {
-  display: none;
-}
-/* The dark theme only reaches the landing page so far, so the switch shows only there. */
-body:not(:has(.hero)) .theme-toggle {
-  display: none;
-}
-
 /* Search: an icon button on phones, a short pill with a hint on wider screens. */
 .search-button {
   display: inline-flex;
@@ -248,7 +318,7 @@ body:not(:has(.hero)) .theme-toggle {
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: 999px;
-  background: var(--color-surface);
+  background: var(--header-button-bg, var(--color-surface));
   color: var(--color-text-muted);
   font: inherit;
   font-size: 1rem;
@@ -259,6 +329,15 @@ body:not(:has(.hero)) .theme-toggle {
   background: var(--color-surface-hover);
   color: var(--color-text);
 }
+/* On a dark header: a thin yellow border with a soft glow */
+.theme-dark .search-button {
+  border-color: color-mix(in srgb, var(--yellow) 70%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--yellow) 35%, transparent);
+}
+.theme-dark .search-button:hover {
+  border-color: var(--yellow);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--yellow) 50%, transparent);
+}
 .search-button__label {
   position: absolute;
   width: 1px;
@@ -267,96 +346,365 @@ body:not(:has(.hero)) .theme-toggle {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* Glass: dark green, blurred, with a faint shine at the top. One look for the floating parts
+   that sit over the page: the back button (BackButton.astro), the local names list
+   (SpeciesLocalNames.astro) and the dropdowns (GlassSelect.svelte). It has its own colours, so
+   it reads the same over light cards and dark pages. */
+.glass {
+  --glass-ink: var(--white);
+  --glass-muted: color-mix(in srgb, var(--white) 68%, transparent);
+  --glass-line: color-mix(in srgb, var(--white) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--white) 16%, transparent);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--white) 10%, transparent), transparent 45%),
+    color-mix(in srgb, var(--ink) 70%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--white) 18%, transparent),
+    0 1.25rem 3rem color-mix(in srgb, var(--black) 45%, transparent);
+  color: var(--glass-ink);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--ink);
+  }
+}
+
+/* A glass list that opens from a button (a popover, so no card or scroll box clips it; placed
+   by lib/glass-pop.ts). One option a row; a yellow tick and tint on the chosen one. */
+.glass-pop {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  min-width: 12rem;
+  max-width: min(22rem, calc(100vw - 16px));
+  max-height: min(26rem, calc(100vh - 16px));
+  margin: 0;
+  padding: var(--space-2);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 1.125rem;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--white) 30%, transparent) transparent;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+  transform-origin: top left;
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease,
+    overlay 0.16s allow-discrete,
+    display 0.16s allow-discrete;
+}
+.glass-pop[data-side="top"] {
+  transform-origin: bottom left;
+}
+.glass-pop:popover-open {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  .glass-pop:popover-open {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+.glass-pop::backdrop {
+  background: transparent;
+}
+.glass-pop__head,
+.glass-pop__group-name {
+  margin: 0;
+  padding: var(--space-1) 0.75rem var(--space-1);
+  color: var(--glass-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.glass-pop__group-name {
+  position: sticky;
+  top: calc(-1 * var(--space-2));
+  z-index: 1;
+  margin-inline: calc(-1 * var(--space-2));
+  padding-inline: calc(0.75rem + var(--space-2));
+  padding-top: var(--space-2);
+  background: color-mix(in srgb, var(--ink) 88%, transparent);
+}
+.glass-pop__list,
+.glass-pop__group {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.glass-pop__group + .glass-pop__group {
+  margin-top: var(--space-1);
+}
+.glass-pop__option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1rem;
+  column-gap: var(--space-3);
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.12s;
+}
+.glass-pop__option > :not(.glass-pop__tick) {
+  grid-column: 1;
+}
+.glass-pop__sub {
+  color: var(--glass-muted);
+  font-size: 0.8125rem;
+}
+.glass-pop__name {
+  font-weight: 600;
+}
+/* In a dropdown the options are plain and only the chosen one is bold */
+.glass-pop--plain .glass-pop__name {
+  font-weight: 400;
+}
+.glass-pop--plain [aria-selected="true"] .glass-pop__name {
+  font-weight: 600;
+}
+.glass-pop__tick {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-accent);
+  visibility: hidden;
+}
+.glass-pop__option:hover,
+.glass-pop__option:focus-visible {
+  background: color-mix(in srgb, var(--white) 10%, transparent);
+}
+.glass-pop__option:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+.glass-pop__option[aria-selected="true"] {
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+.glass-pop__option[aria-selected="true"] .glass-pop__tick {
+  visibility: visible;
+}
+.glass-pop__option[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.45;
+}
+.glass-pop__option[aria-disabled="true"]:hover {
+  background: none;
+}
+.glass-pop__option[aria-disabled="true"] .glass-pop__name {
+  font-weight: 400;
+  font-style: italic;
+}
+.glass-pop__note {
+  margin: var(--space-2) 0.75rem var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--glass-line);
+  color: var(--glass-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+/* The button that opens a GlassSelect: no look of its own; each place styles it */
+.gsel {
+  appearance: none;
+  display: block;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gsel:disabled {
+  cursor: default;
+}
+.gsel__value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-pop,
+  .glass-pop__option {
+    transition: none;
+  }
+}
+
+/* Search dialog: an iPhone-style list. The dialog itself is invisible; the field and the
+   results are two separate panes of blurred glass floating over the page. */
 .search-dialog {
+  --glass: color-mix(in srgb, var(--color-glass) 82%, transparent);
+  --glass-edge: color-mix(in srgb, var(--color-glass-ink) 12%, transparent);
+  --glass-line: color-mix(in srgb, var(--color-glass-ink) 12%, transparent);
+  --glass-press: color-mix(in srgb, var(--color-glass-ink) 7%, transparent);
   width: min(36rem, calc(100% - 2 * var(--space-3)));
-  max-height: min(32rem, calc(100% - 4rem));
+  max-height: min(36rem, calc(100% - 5rem));
   margin: 4rem auto auto;
   padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  border: 0;
+  background: transparent;
+  --color-text: var(--color-glass-ink);
+  --color-text-muted: color-mix(in srgb, var(--color-glass-ink) 70%, var(--color-glass));
+  --color-text-soft: color-mix(in srgb, var(--color-glass-ink) 45%, var(--color-glass));
   color: var(--color-text);
-  box-shadow: 0 1rem 3rem color-mix(in srgb, var(--color-shadow) 20%, transparent);
+  overflow: visible;
 }
 .search-dialog[open] {
   display: flex;
   flex-direction: column;
+  gap: var(--space-2);
 }
 .search-dialog::backdrop {
-  background: color-mix(in srgb, var(--color-shadow) 40%, transparent);
+  background: color-mix(in srgb, var(--color-shadow) 28%, transparent);
+}
+.search-dialog__bar,
+.search-dialog__results,
+.search-dialog__status {
+  border: 1px solid var(--glass-edge);
+  border-radius: 1.375rem;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(30px) saturate(60%);
+  backdrop-filter: blur(30px) saturate(60%);
+  box-shadow: 0 0.75rem 2.5rem color-mix(in srgb, var(--color-shadow) 18%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .search-dialog {
+    --glass: var(--color-glass);
+  }
 }
 .search-dialog__bar {
+  flex: none;
   display: flex;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-bottom: 1px solid var(--color-border);
+  align-items: center;
+  padding: 0 var(--space-2) 0 var(--space-3);
+}
+.search-dialog__bar:focus-within {
+  border-color: color-mix(in srgb, var(--color-glass-ink) 50%, transparent);
+}
+.search-dialog__bar input::-webkit-search-cancel-button {
+  filter: grayscale(1);
+}
+.search-dialog__bar svg {
+  flex: none;
+  color: var(--color-text-muted);
 }
 .search-dialog__bar input {
   flex: 1;
   min-width: 0;
-  font: inherit;
-  font-size: 1rem;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-background);
+  height: 3.25rem;
+  padding: 0 var(--space-2);
+  border: 0;
+  outline: 0; /* the whole bar shows focus instead */
+  box-shadow: none;
+  background: transparent;
   color: var(--color-text);
+  font: inherit;
+  font-size: 1.0625rem;
+}
+.search-dialog__bar input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
 }
 .search-dialog__close {
   font: inherit;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2);
   border: 0;
+  border-radius: 999px;
   background: transparent;
-  color: var(--color-text-muted);
+  color: var(--color-text);
   cursor: pointer;
 }
 .search-dialog__results {
   list-style: none;
+  min-height: 0;
   margin: 0;
-  padding: var(--space-2);
+  padding: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.search-dialog__results::-webkit-scrollbar {
+  display: none;
 }
 .search-dialog__results:empty {
   display: none;
 }
 .search-dialog__results a {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: 0.75rem 1.125rem;
   color: var(--color-text);
   text-decoration: none;
+  outline-offset: -3px;
+}
+/* Hairline between rows, starting at the text as on iOS */
+.search-dialog__results li + li a::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 1.125rem;
+  height: 1px;
+  background: var(--glass-line);
+}
+/* Chevron */
+.search-dialog__results a::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border: solid var(--color-text-soft);
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
 }
 .search-dialog__results a:hover,
 .search-dialog__results a[aria-selected="true"] {
-  background: var(--color-background);
-  box-shadow: inset 3px 0 0 var(--color-brand);
+  background: var(--glass-press);
 }
 .search-dialog__name {
+  font-size: 1.0625rem;
   font-weight: 600;
-}
-.search-dialog__meta {
-  font-size: 0.875rem;
+  line-height: 1.35;
 }
 .search-dialog__status {
   margin: 0;
-  padding: var(--space-2) var(--space-3) var(--space-3);
-  font-size: 0.875rem;
+  padding: 0.875rem 1.125rem;
+  font-size: 0.9375rem;
 }
 .search-dialog__status:empty {
   display: none;
 }
 
 @media (min-width: 48rem) {
+  /* Equal side columns, so the nav sits at the true centre of the bar */
   .site-header__inner {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: var(--space-5);
+  }
+  .site-header__brand {
+    justify-self: start;
+  }
+  .site-header__tools {
+    justify-self: end;
   }
   .site-nav__list {
     gap: var(--space-4);
     font-size: 1.0625rem;
   }
   .search-button {
-    width: 13rem;
+    width: 9rem;
     justify-content: flex-start;
     padding: 0 var(--space-2) 0 var(--space-3);
     cursor: text;
@@ -385,17 +733,23 @@ body:not(:has(.hero)) .theme-toggle {
      without widening the page), while the content stays in the page container. */
   margin: 0;
   padding-block: var(--space-5);
-  background: var(--color-surface);
-  border-image: conic-gradient(var(--color-surface) 0 0) fill 0 / / 0 100vw;
-}
-/* Alternate bands so neighbouring sections read as separate. */
-.home-section--who {
-  background: var(--color-background);
+  background: var(--color-background); /* every band is the same colour as the hero */
   border-image: conic-gradient(var(--color-background) 0 0) fill 0 / / 0 100vw;
 }
 /* The last band sits flush on the footer. */
 .site-main:has(.home-section) {
   padding-bottom: 0;
+}
+/* The Migration page's map (islands/MigrationMap.svelte) fills the page under the header. */
+.site-main:has(.mm-map) {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+/* The header's contents run edge to edge on every page: wordmark far left, search far right. */
+@media (min-width: 60rem) {
+  .site-header__inner {
+    width: calc(100% - 2 * var(--space-5));
+  }
 }
 .home-section h2 {
   font-size: 1.25rem;
@@ -433,8 +787,10 @@ body:not(:has(.hero)) .theme-toggle {
 
 /* Who we are: FAQ bars that open one at a time, cut like the chamfered buttons
    (styles/chamfer-button.css): top-left and bottom-right corners at 45°, drawn as two
-   layers behind the content (edge, then fill) so the focus ring isn't clipped. The +
-   sits in a yellow chip, as the primary button does; open or hovered, the edge goes ink. */
+   layers behind the content (edge, then fill) so the focus ring isn't clipped. A yellow
+   chevron points down; open, it flips up in a filled yellow chip. Open or hovered, the edge goes yellow. The answer is dark text
+   on a pale mint panel, and slides open and shut (no JavaScript; browsers without
+   ::details-content just switch). */
 .faq {
   display: grid;
   gap: var(--space-3);
@@ -442,6 +798,8 @@ body:not(:has(.hero)) .theme-toggle {
 .faq__item {
   --faq-cut: 14px;
   --faq-edge: var(--color-border-strong);
+  --faq-speed: 320ms;
+  --faq-ease: cubic-bezier(0.22, 0.8, 0.3, 1);
   position: relative;
   isolation: isolate;
 }
@@ -456,17 +814,31 @@ body:not(:has(.hero)) .theme-toggle {
   --c: var(--faq-cut);
   inset: 0;
   background: var(--faq-edge);
-  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  clip-path: polygon(
+    var(--c) 0,
+    100% 0,
+    100% calc(100% - var(--c)),
+    calc(100% - var(--c)) 100%,
+    0 100%,
+    0 var(--c)
+  );
 }
 .faq__item::after {
   --c: calc(var(--faq-cut) - var(--cbtn-border) * 0.586);
   inset: var(--cbtn-border);
   background: var(--color-surface);
-  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  clip-path: polygon(
+    var(--c) 0,
+    100% 0,
+    100% calc(100% - var(--c)),
+    calc(100% - var(--c)) 100%,
+    0 100%,
+    0 var(--c)
+  );
 }
 .faq__item:hover,
 .faq__item[open] {
-  --faq-edge: var(--color-text);
+  --faq-edge: var(--color-accent);
 }
 .faq__q {
   display: flex;
@@ -483,34 +855,74 @@ body:not(:has(.hero)) .theme-toggle {
 .faq__q::-webkit-details-marker {
   display: none;
 }
-.faq__q::after {
-  content: "+";
+.faq__icon {
   flex: none;
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
-  font-size: 1.5rem;
-  font-weight: 400;
-  line-height: 1;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--color-accent);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  transition:
+    color var(--faq-speed) ease,
+    background-color var(--faq-speed) ease;
+}
+.faq__icon svg {
+  width: 0.9375rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  transition: transform var(--faq-speed) var(--faq-ease);
+}
+.faq__item[open] .faq__icon {
   color: var(--color-on-accent);
   background: var(--color-accent);
-  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
-  transition: transform var(--cbtn-speed) ease;
 }
-.faq__item[open] .faq__q::after {
-  transform: rotate(45deg);
+.faq__item[open] .faq__icon svg {
+  transform: rotate(180deg);
 }
 .faq__q:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 3px;
 }
+.faq__item::details-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition:
+    grid-template-rows var(--faq-speed) var(--faq-ease),
+    content-visibility var(--faq-speed) allow-discrete;
+}
+.faq__item[open]::details-content {
+  grid-template-rows: 1fr;
+}
 .faq__a {
-  margin: 0 var(--space-4);
-  padding: var(--space-3) 0 var(--space-4);
-  border-top: 1px solid var(--color-border);
+  --c: calc(var(--faq-cut) - var(--cbtn-border) * 0.586);
+  min-height: 0;
+  margin: 0 var(--cbtn-border) var(--cbtn-border);
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--mint);
+  /* Follows the bar's cut bottom-right corner */
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%);
+}
+.faq__text {
+  padding: 1.25rem var(--space-4) var(--space-4);
   font-size: 1.125rem;
-  line-height: 1.6;
+  line-height: 1.65;
+}
+.faq__text a {
+  color: var(--green);
+}
+/* Numbered points in an answer ("How can I help?") */
+.faq__steps {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.faq__steps li + li {
+  margin-top: var(--space-2);
+}
+.faq__steps a {
+  font-weight: 600;
 }
 .faq__links {
   margin: 0;
@@ -523,15 +935,12 @@ body:not(:has(.hero)) .theme-toggle {
   font-weight: 600;
   margin-right: 0.35em;
 }
-.who__more {
-  display: flex;
-  justify-content: center;
-  margin-top: var(--space-4);
-}
 @media (prefers-reduced-motion: reduce) {
   .faq__item::before,
   .faq__item::after,
-  .faq__q::after {
+  .faq__item::details-content,
+  .faq__icon,
+  .faq__icon svg {
     transition: none;
   }
 }
@@ -539,7 +948,10 @@ body:not(:has(.hero)) .theme-toggle {
 /* Footer: always dark (.theme-dark in Footer.astro), muted text on ink. Wordmark and description, the site's links,
    then the data credits and refresh date; a thin bottom row for the small print. */
 .site-footer {
-  background: var(--color-background);
+  /* A soft green glow rising from the bottom edge */
+  background:
+    radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--green) 35%, transparent), transparent 65%),
+    var(--color-background);
   color: var(--color-text-muted);
   font-size: var(--type-body);
   line-height: 1.6;
@@ -577,7 +989,7 @@ body:not(:has(.hero)) .theme-toggle {
 }
 .site-footer__nav {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4);
 }
 .site-footer__heading {
@@ -594,8 +1006,45 @@ body:not(:has(.hero)) .theme-toggle {
   padding: 0;
   list-style: none;
 }
+.site-footer a.site-footer__social {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.site-footer__social svg {
+  flex: none;
+}
+.site-footer__coffee {
+  margin-top: var(--space-3);
+}
 .site-footer__links li + li {
   margin-top: var(--space-2);
+}
+/* Phones and tablets: a shorter footer */
+@media (max-width: 59.99rem) {
+  .site-footer__inner {
+    gap: var(--space-4) var(--space-5);
+    padding-block: clamp(1.75rem, 1.25rem + 2vw, 2.75rem);
+  }
+  .site-footer__brand p {
+    margin-top: var(--space-2);
+  }
+  .site-footer__heading {
+    margin-bottom: var(--space-2);
+  }
+  .site-footer__wordmark {
+    font-size: 1.75rem;
+  }
+  .site-footer__links li + li {
+    margin-top: var(--space-1);
+  }
+  /* The About links are left out on phones and tablets (the About page is in the menu) */
+  .site-footer__nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .site-footer__about {
+    display: none;
+  }
 }
 .site-footer__links a {
   text-decoration: none;
@@ -603,22 +1052,9 @@ body:not(:has(.hero)) .theme-toggle {
 .site-footer__links a:hover {
   text-decoration: underline;
 }
-.site-footer__credits {
-  max-width: 32rem;
-}
-.site-footer .site-footer__refreshed {
-  margin-top: var(--space-3);
-  color: var(--color-text-soft);
-}
-.site-footer__bottom {
-  padding-block: var(--space-4);
-  border-top: 1px solid var(--color-border);
-  color: var(--color-text-soft);
-  font-size: var(--type-small);
-}
 @media (min-width: 48rem) {
   .site-footer__inner {
-    grid-template-columns: 1.2fr 1fr 1.4fr;
+    grid-template-columns: 1.2fr 1fr;
   }
 }
 
@@ -649,7 +1085,7 @@ body:not(:has(.hero)) .theme-toggle {
   margin: var(--space-1) 0 0;
 }
 
-/* Species photo with its credit line */
+/* Species photo */
 .species-photo {
   margin: 0 0 var(--space-4);
   max-width: 40rem;
@@ -661,10 +1097,6 @@ body:not(:has(.hero)) .theme-toggle {
   border-radius: var(--radius);
   background: var(--color-border);
 }
-.species-photo figcaption {
-  margin-top: var(--space-2);
-  font-size: 0.875rem;
-}
 
 /* Home */
 /* Hero: the words sit in a column on the left, a large map fills the right of the band.
@@ -675,8 +1107,8 @@ body:not(:has(.hero)) .theme-toggle {
      its top margin) and edge to edge (border-image paints past the box without widening
      the page). Colour: the page's own background, from tokens.css.
      --hero-bg is reused by the glow behind the words. Every hero colour is a variable
-     here, built from the semantic tokens, so the dark theme swaps them with the page. */
-  --hero-top: 4.25rem;
+     here, built from the semantic tokens, so .theme-dark swaps them. */
+  --hero-top: calc(var(--header-h) + 0.75rem);
   --hero-bg: var(--color-background);
   --hero-bg-top: var(--color-background);
   --hero-bg-bottom: var(--color-background);
@@ -697,8 +1129,8 @@ body:not(:has(.hero)) .theme-toggle {
   background: var(--hero-bg);
   color: var(--hero-ink);
   border-image:
-    linear-gradient(180deg, var(--hero-bg-top), var(--hero-bg) 55%, var(--hero-bg-bottom))
-    fill 0 / / 0 100vw;
+    linear-gradient(180deg, var(--hero-bg-top), var(--hero-bg) 55%, var(--hero-bg-bottom)) fill 0 /
+    / 0 100vw;
 }
 /* Laptop and up: the hero takes most of the screen, leaving the top of "Near you this
    week" on the first screen to invite the scroll. --hero-h also sizes the map. */
@@ -713,6 +1145,13 @@ body:not(:has(.hero)) .theme-toggle {
     gap: var(--space-5);
     height: calc(var(--hero-h) + var(--hero-top) + var(--space-4));
     padding-block: calc(var(--hero-top) + var(--space-4)) 0;
+  }
+  /* No map beside the words (the landing page has none for now): one column, as tall
+     as the words, so no empty band is left where the map was. */
+  .hero:not(:has(.hero__maps, .hero-map)) {
+    grid-template-columns: minmax(0, 38rem);
+    height: auto;
+    padding-block: calc(var(--hero-top) + var(--space-5)) var(--space-5);
   }
 }
 
@@ -1086,7 +1525,7 @@ body:not(:has(.hero)) .theme-toggle {
     animation: none;
   }
 }
-/* Hero headline: "Track your" + a word for bird looping through Indian languages. */
+/* Hero headline: "Discover India's" + a word for bird looping through Indian languages. */
 /* Sizes (desktop → phone): headline 72 → 40 px, lede 22 → 18 px, buttons 14 px. The
    headline is about 3× the lede, so it reads first; the gap under the lede is wider than
    the one under the headline, so headline and lede read as one message, the buttons as
@@ -1112,10 +1551,20 @@ body:not(:has(.hero)) .theme-toggle {
   margin-left: 0.25em;
   overflow: hidden;
 }
+/* "Discover" carries the accent colour; the other words take the headline's own colour. */
+.hero-title__accent {
+  color: var(--hero-word);
+}
+/* "with Parava": its own line under "Discover India's birds"; on phones it follows "birds" */
+.hero-title__with {
+  display: block;
+  white-space: nowrap;
+}
+.hero-title__brand {
+  color: var(--hero-word);
+}
 .hero-title__word {
   display: inline-block;
-  /* One solid colour for every script: a mid grey, set apart from the lead words. */
-  color: var(--hero-word);
   letter-spacing: 0;
   transition:
     opacity 280ms ease,
@@ -1193,9 +1642,6 @@ body:not(:has(.hero)) .theme-toggle {
   --cbtn-line: var(--hero-ink);
 }
 .home-section {
-  --cbtn-surface: var(--color-surface);
-}
-.home-section--who {
   --cbtn-surface: var(--color-background);
 }
 .hero__actions.cbtn-group {
@@ -1221,6 +1667,313 @@ body:not(:has(.hero)) .theme-toggle {
 }
 .card p {
   margin: 0;
+}
+
+/* Bird cards: species groups on /species/, species on a group's page. The landing page's
+   card shape (NearYou.astro): a chamfered frame cut at the top-left and bottom-right, a
+   square photo, then a small uppercase tag, the name and a short line. Colours are this
+   page's own: the border and surface tokens. Five to a row on wide screens. */
+.bird-cards {
+  --frame-cut: 18px;
+  --frame-border: 1px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(var(--space-3), 1.6vw, var(--space-4));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (min-width: 48rem) {
+  .bird-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 64rem) {
+  .bird-cards {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+/* Card pages are long, so the header stays in view while the cards scroll */
+body:has(.bird-cards) .site-header {
+  position: sticky;
+  top: 0;
+}
+/* Phones and tablets: the header stays pinned on every page */
+@media (max-width: 59.99rem) {
+  .site-header.site-header {
+    position: sticky;
+    top: 0;
+  }
+}
+/* Same side margins as the header, so the cards line up with the wordmark and search */
+@media (min-width: 60rem) {
+  .site-main:has(.bird-cards) {
+    padding-inline: var(--space-5);
+  }
+}
+.bird-cards--groups {
+  margin-block: var(--space-2) var(--space-5);
+}
+/* The frame: an edge layer and an inset fill layer, both clipped to the chamfer, so the
+   outline keeps one width along the diagonals. */
+.bird-card__frame {
+  --edge: var(--color-border);
+  --fill: var(--color-surface);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--frame-border);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.bird-card__frame::before,
+.bird-card__frame::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  clip-path: polygon(
+    var(--c) 0,
+    100% 0,
+    100% calc(100% - var(--c)),
+    calc(100% - var(--c)) 100%,
+    0 100%,
+    0 var(--c)
+  );
+  transition: background-color 0.15s;
+}
+.bird-card__frame::before {
+  --c: var(--frame-cut);
+  inset: 0;
+  background: var(--edge);
+}
+.bird-card__frame::after {
+  --c: calc(var(--frame-cut) - var(--frame-border) * 0.586);
+  inset: var(--frame-border);
+  background: var(--fill);
+}
+.bird-card__frame:hover {
+  --edge: var(--color-border-strong);
+  --fill: var(--color-surface-hover);
+}
+/* On the dark pages the cards are sage with ink text, like the Districts page's bird
+   cards. No visible frame until one is pointed at; then it lights up yellow. The text colours
+   are set on the card so everything inside it (name, tag, count) reads as on light. */
+.theme-dark .bird-card__frame {
+  --edge: var(--sage);
+  --fill: var(--sage);
+  --color-text: var(--ink);
+  --color-text-muted: var(--ink-muted);
+  --color-border: var(--sage-deep);
+}
+.theme-dark .bird-card__frame:hover {
+  --edge: var(--color-accent);
+}
+/* The square photo takes the frame's top-left cut. */
+.bird-card__photo {
+  --c: calc(var(--frame-cut) - var(--frame-border) * 0.586);
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--color-border);
+  clip-path: polygon(var(--c) 0, 100% 0, 100% 100%, 0 100%, 0 var(--c));
+}
+.bird-card__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%; /* birds' heads sit high in most photos */
+}
+/* Pointing at a card blurs its photo under a dark layer that says what a click does. */
+.bird-card__photo::after {
+  content: "Click to see details" / "";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-3);
+  background: rgb(0 0 0 / 0.5);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font: 600 1.0625rem / 1.3 var(--font-text);
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+/* A group's card opens its list of birds, not one bird's page. */
+[data-groups] .bird-card__photo::after {
+  content: "Click to see birds" / "";
+}
+@media (hover: hover) {
+  .bird-card__frame:hover .bird-card__photo::after {
+    opacity: 1;
+  }
+}
+.bird-card__frame:focus-visible .bird-card__photo::after {
+  opacity: 1;
+}
+.bird-card__nophoto {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--color-text-muted);
+  font-size: var(--type-small);
+}
+.bird-card__badge {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+/* The count: a tab cut into the top-right corner, inside the frame's border and in the
+   card's own fill, so the photo curves round it. Its outer corner follows the frame's square top-right; its inner corner is
+   rounded, and the two radial-gradient pieces round off where the photo meets it. */
+.bird-card__count {
+  --r: 0.875rem;
+  position: absolute;
+  top: var(--frame-border);
+  right: var(--frame-border);
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  min-width: 3.75rem;
+  padding: 0.3rem 0.7rem 0.45rem;
+  border-bottom-left-radius: var(--r);
+  background: var(--fill);
+  color: var(--color-text);
+  line-height: 1.1;
+}
+.bird-card__count::before,
+.bird-card__count::after {
+  content: "";
+  position: absolute;
+  width: var(--r);
+  height: var(--r);
+  background: radial-gradient(
+    circle at 0 100%,
+    transparent calc(var(--r) - 0.5px),
+    var(--fill) var(--r)
+  );
+}
+.bird-card__count::before {
+  top: 0;
+  right: 100%;
+}
+.bird-card__count::after {
+  top: 100%;
+  right: 0;
+}
+.bird-card__count strong {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 650;
+}
+.bird-card__count span {
+  color: var(--color-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Under the photo: tag, name, line; centred, clear of the bottom-right cut. */
+.bird-card__caption {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.125rem;
+  padding: 0.625rem 1rem 1rem;
+  text-align: center;
+}
+.bird-card__tag {
+  color: var(--color-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.bird-card__name {
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+.bird-card__foot {
+  padding-top: 0.125rem;
+  color: var(--color-text-muted);
+  font-size: var(--type-small);
+  line-height: 1.4;
+}
+.bird-card__foot.is-italic {
+  font-style: italic;
+}
+
+/* Mobile sizes: after the card's base styles so they win */
+/* Tablets and large phones: smaller names too (phones go smaller still, below) */
+@media (min-width: 36rem) and (max-width: 59.99rem) {
+  .bird-card__name {
+    font-size: 0.875rem;
+  }
+}
+/* Phones: three small cards to a row, everything inside them scaled down to fit */
+@media (max-width: 35.99rem) {
+  .bird-cards {
+    --frame-cut: 10px;
+    gap: var(--space-2);
+  }
+  .bird-card__count {
+    --r: 0.375rem;
+    min-width: 1.5rem;
+    padding: 0.1rem 0.25rem 0.15rem;
+    line-height: 1;
+  }
+  .bird-card__count strong {
+    font-size: 0.625rem;
+  }
+  /* Just the number: the "species" word under it is hidden, but kept for screen readers */
+  .bird-card__count span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* A shorter photo keeps the cards low */
+  .bird-card__photo {
+    aspect-ratio: 4 / 3;
+  }
+  .bird-card__caption {
+    padding: 0.25rem 0.25rem 0.4rem;
+  }
+  .bird-card__tag {
+    font-size: 0.5rem;
+    letter-spacing: 0.03em;
+  }
+  .bird-card__name {
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+  .bird-card__foot {
+    font-size: 0.625rem;
+  }
+  /* The first view (the groups): the name only, not what each group holds */
+  [data-groups] .bird-card__foot {
+    display: none;
+  }
+  .bird-card__badge {
+    top: var(--space-1);
+    right: var(--space-1);
+    padding: 0 0.3rem;
+    font-size: 0.5625rem;
+  }
 }
 
 .breadcrumb {
@@ -1503,5 +2256,338 @@ body:not(:has(.hero)) .theme-toggle {
     /* World's left edge on the figure's; world centred top to bottom. */
     --india-x: calc(var(--fx) * 100%);
     --india-y: calc(50% + (var(--fy) - 0.5) * 360 * var(--deg-from) / var(--aspect));
+  }
+}
+
+/* Species page: tabs (SpeciesEbd.astro), each filling the screen on a laptop. The first is the
+   bird itself: a large photo with its sounds under it, and its story in its own voice in two
+   cards, side by side on a wide screen and stacked on narrower ones. */
+/* One split for every tab on a wide screen: the photo ("Meet the bird") and the map ("Where and
+   when") take the left half, the cards and the season dial the right. Halves suit the map, which
+   is about as tall as it is wide, and the photo is cropped to whatever box it gets. Used by
+   .species-layout, the tab bar (SpeciesEbd.astro) and .ww-grid (SpeciesWhereWhen.svelte). */
+:root {
+  --species-split: minmax(0, 1fr) minmax(0, 1fr);
+}
+.site-main:has(.species-layout) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-block: var(--space-3) var(--space-4);
+}
+.species-layout {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+.species-layout__media {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 24rem;
+  min-width: 0;
+  margin-inline: auto;
+}
+.species-layout__media .species-photo {
+  margin: 0;
+}
+/* The photo keeps its own shape; only very wide or very tall ones are cropped a little. */
+.species-layout__media .species-photo img {
+  min-height: 17rem;
+  max-height: 34rem;
+  object-fit: cover;
+}
+/* Phones and tablets: a shorter photo, so it and the sound buttons fit on the first screen */
+@media (max-width: 59.99rem) {
+  /* All four corners rounded alike: the frame clips the photo to one radius */
+  .species-layout__media .species-photo {
+    overflow: hidden;
+    border-radius: 12px;
+  }
+  .species-layout__media .species-photo img {
+    min-height: 0;
+    height: min(34svh, 16rem);
+    max-height: none;
+    border-radius: 0;
+    object-position: 50% 30%;
+  }
+}
+.species-layout__nophoto {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius);
+  min-height: 16rem;
+}
+.species-layout__side {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+/* The bird cards' chamfered frame (.bird-card__frame), edged like the sound buttons beside it */
+.species-story,
+.ww-card {
+  --frame-cut: 18px;
+  --frame-border: var(--cbtn-border);
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: var(--space-4);
+}
+.species-story::before,
+.species-story::after,
+.ww-card::before,
+.ww-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  clip-path: polygon(
+    var(--c) 0,
+    100% 0,
+    100% calc(100% - var(--c)),
+    calc(100% - var(--c)) 100%,
+    0 100%,
+    0 var(--c)
+  );
+}
+.species-story::before,
+.ww-card::before {
+  --c: var(--frame-cut);
+  inset: 0;
+  background: var(--cbtn-line);
+}
+.species-story::after,
+.ww-card::after {
+  --c: calc(var(--frame-cut) - var(--frame-border) * 0.586);
+  inset: var(--frame-border);
+  background: var(--color-surface);
+}
+/* A light card (.theme-light) on the dark page: sage with ink text, like the bird cards
+   on the species list and Districts pages. No visible frame; the row lines are a shade deeper.
+   The "Where and when" tab's map column (.ww-card, SpeciesWhereWhen.svelte) is the same card. */
+.species-story.theme-light,
+.ww-card.theme-light {
+  --color-surface: var(--sage);
+  --color-border: var(--sage-deep);
+}
+.species-story.theme-light::before,
+.species-story.theme-light::after,
+.ww-card.theme-light::before,
+.ww-card.theme-light::after {
+  background: var(--color-surface);
+}
+/* Every heading on the species page is centred */
+.site-main:has(.species-layout) :is(h1, h2, h3, h4) {
+  text-align: center;
+}
+/* The sound buttons share the photo's width */
+.species-layout__media .calls__buttons {
+  gap: var(--space-3);
+}
+.species-layout__media .calls__play {
+  flex: 1 1 8rem;
+  justify-content: center;
+  padding-inline: var(--space-3);
+}
+/* Phones and tablets: smaller sound buttons */
+@media (max-width: 59.99rem) {
+  /* A little narrower than the photo, so the buttons are too */
+  .species-layout__media .calls__buttons {
+    gap: var(--space-2);
+    padding-inline: var(--space-4);
+  }
+  .species-layout__media .calls__play {
+    --cbtn-height: 2.25rem;
+    --cbtn-cut: 6px;
+    flex-basis: 5.5rem;
+    gap: 0.4em;
+    padding: 0.3rem var(--space-2);
+    font-size: 0.6875rem;
+    letter-spacing: 0.4px;
+  }
+}
+/* Pointed at, they fill black with a thick yellow edge and yellow text: the usual ink fill is
+   the page's own colour here, and yellow text can't be read on white */
+.species-layout__media .cbtn.calls__play:hover {
+  --cbtn-border: 4px;
+  --edge: var(--cbtn-yellow);
+  --fill: var(--black);
+  --label: var(--cbtn-yellow);
+}
+.species-story h2 {
+  margin: 0;
+  padding-bottom: var(--space-1);
+  border-bottom: 2px solid var(--color-brand);
+  font-size: var(--type-h3);
+}
+.species-story dl {
+  margin: 0;
+}
+/* Easy reading: in a narrow card the answer sits under its question; in a wide one the
+   questions make a column and the answers line up, left-aligned, beside them (not pushed to
+   the far edge, where the eye has to jump across). Answers are larger and darker than the
+   questions, and the rows have room to breathe. */
+.species-story {
+  container-type: inline-size;
+}
+.species-story dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.125rem;
+  padding-block: 0.625rem;
+  line-height: 1.5;
+  border-bottom: 1px solid var(--color-border);
+}
+.species-story dl > div:last-child {
+  border-bottom: 0;
+}
+/* Questions lighter: between the muted and soft greys (5.2:1 on sage, still easy to read) */
+.species-story dt {
+  color: color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text-soft));
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.species-story dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--color-text);
+  font-size: 1.0625rem;
+  font-weight: 600; /* the font's bold: only 400 and 600 are loaded (astro.config.mjs) */
+  overflow-wrap: break-word;
+}
+@container (min-width: 30rem) {
+  .species-story dl > div {
+    grid-template-columns: minmax(9rem, 2fr) minmax(0, 3fr);
+    align-items: baseline;
+    gap: var(--space-4);
+  }
+  .species-story dt {
+    font-size: 0.9375rem;
+  }
+}
+.species-story__extra {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.species-credits__data {
+  margin: 0;
+  font-size: var(--type-small);
+  text-align: center;
+}
+/* Phones and tablets: the story cards ("Who I am", "How I live") sit side by side in one
+   row you swipe through, each snapping into place with the next one peeking in, and smaller */
+@media (max-width: 59.99rem) {
+  .species-layout__side {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 86%;
+    align-items: start;
+    gap: var(--space-3);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .species-layout__side::-webkit-scrollbar {
+    display: none;
+  }
+  .species-layout__side > * {
+    scroll-snap-align: start;
+  }
+  /* Compact, so the cards fit their rows without running far down the page */
+  .species-story {
+    --frame-cut: 14px;
+    padding: var(--space-3) var(--space-3) var(--space-2);
+  }
+  .species-story h2 {
+    font-size: 1rem;
+  }
+  .species-story dl > div {
+    padding-block: 0.3rem;
+    line-height: 1.3;
+  }
+  .species-story dt {
+    font-size: 0.75rem;
+  }
+  .species-story dd {
+    font-size: 0.875rem;
+  }
+}
+/* Why a bird has no migration path (under its details) */
+.species-path-reason {
+  margin: 0;
+  font-size: 0.9rem;
+}
+@media (min-width: 64rem) {
+  .species-layout {
+    grid-template-columns: var(--species-split);
+    align-items: stretch;
+    min-height: 0;
+  }
+  /* The photo is as tall as the story beside it, cropped to fit. Taken out of the flow, so the
+     story alone sets the height; tall photos keep more of their top, where the head is. */
+  .species-layout__media {
+    max-width: none;
+    min-height: 24rem;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .species-layout__media .species-photo {
+    position: relative;
+    max-width: none;
+  }
+  .species-layout__media .species-photo img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    object-position: 50% 25%;
+  }
+  .species-layout__side:has(.last-seen) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 26rem;
+  }
+  /* The photo fills the height; the cards are shorter, with room under them.
+     When they are taller than the screen, they scroll beside the photo. */
+  .species-layout__side {
+    align-content: start;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-brand) transparent;
+  }
+  /* Side by side, the card with fewer lines shares out the height of the other */
+  .species-story {
+    display: flex;
+    flex-direction: column;
+  }
+  .species-story dl {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .species-story dl > div {
+    flex: 1 0 auto;
+    align-content: center;
+  }
+}
+/* Side by side only from 1440px: with the photo taking half the width, narrower screens make
+   the two cards too thin, so they stack there and scroll beside the photo */
+@media (min-width: 90rem) {
+  .species-layout__side:not(:has(.last-seen)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Upright rectangles, with room left under them for the fact tiles (SpeciesGlance.astro) */
+  .species-layout__side {
+    gap: var(--space-3) var(--space-4);
+  }
+  .species-story {
+    min-height: 27rem;
+    padding-block: var(--space-3);
+  }
+  .species-story dl > div {
+    padding-block: var(--space-2);
   }
 }

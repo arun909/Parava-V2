@@ -1,27 +1,14 @@
 ---
 /**
- * Site footer: the wordmark and a one-line description, the site's sections, the data
- * attribution (the eBird and photo licences require it) and the date the data was last
- * refreshed (PRD: every page shows it).
- *
- * Like the "Who we are" FAQ, the data credits name only eBird and AVONET until the SoIB and
- * Indian Birds checklist reuse terms are confirmed (PRD open questions). Each photo is
- * credited on its own species page; this only names the sources.
+ * Site footer: the wordmark and a one-line description, and the site's sections.
  */
-import { sightingsUpdated } from "../lib/near-data";
-import { primaryNav } from "../lib/nav";
-
-interface Props {
-  /** Date the page's data was last refreshed. Defaults to when sightings were last fetched. */
-  refreshed?: string;
-}
-
-const refreshed = Astro.props.refreshed ?? sightingsUpdated();
-const year = new Date().getFullYear();
+import { primaryNav, socials } from "../lib/nav";
+import CoffeeButton from "./CoffeeButton.astro";
 
 const aboutLinks = [
   { href: "/about/#method", label: "How it works" },
   { href: "/about/#sources", label: "Data sources" },
+  { href: "/about/#photo-credits", label: "Photo credits" },
   { href: "/about/#ethics", label: "Birding ethics" },
 ];
 ---
@@ -30,7 +17,7 @@ const aboutLinks = [
   <div class="container site-footer__inner">
     <div class="site-footer__brand">
       <a class="site-footer__wordmark" href="/">Parava</a>
-      <p>A free, non-commercial guide to India's migratory birds, built by birders.</p>
+      <p>A free, non-commercial guide to India's birds, built by birders.</p>
     </div>
 
     <nav class="site-footer__nav" aria-label="Footer">
@@ -46,7 +33,7 @@ const aboutLinks = [
           }
         </ul>
       </div>
-      <div>
+      <div class="site-footer__about">
         <h2 class="site-footer__heading">About</h2>
         <ul class="site-footer__links">
           {
@@ -58,23 +45,47 @@ const aboutLinks = [
           }
         </ul>
       </div>
+      <div>
+        <h2 class="site-footer__heading">Connect with us</h2>
+        <ul class="site-footer__links">
+          {
+            socials.map((item, i) => (
+              <li>
+                <a
+                  class="site-footer__social"
+                  href={item.href}
+                  {...(item.href.startsWith("http") ? { rel: "noopener me", target: "_blank" } : {})}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke={item.colours ? `url(#footer-social-${i})` : "currentColor"}
+                    stroke-width="1.8"
+                    aria-hidden="true"
+                  >
+                    {
+                      item.colours && (
+                        <defs>
+                          <linearGradient id={`footer-social-${i}`} gradientUnits="userSpaceOnUse" x1="3" y1="21" x2="21" y2="3">
+                            {item.colours.map((c, j) => (
+                              <stop offset={j / (item.colours.length - 1)} stop-color={c} />
+                            ))}
+                          </linearGradient>
+                        </defs>
+                      )
+                    }
+                    <g set:html={item.icon} />
+                  </svg>
+                  {item.name}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="site-footer__coffee"><CoffeeButton /></div>
+      </div>
     </nav>
-
-    <div class="site-footer__credits">
-      <h2 class="site-footer__heading">Data</h2>
-      <p>
-        Sightings from checklists birders submit to
-        <a href="https://ebird.org/india" rel="noopener">eBird</a> (Cornell Lab of Ornithology).
-        Bird traits from <a href="https://doi.org/10.1111/ele.13898" rel="noopener">AVONET</a>.
-        Photos from Wikimedia Commons and iNaturalist, credited on each species page.
-      </p>
-      <p class="site-footer__refreshed">
-        Data last refreshed: {refreshed ? <time>{refreshed}</time> : "not yet"}
-      </p>
-    </div>
-  </div>
-
-  <div class="container site-footer__bottom">
-    <p>© {year} Parava · No ads, no paid features, no sign-up.</p>
   </div>
 </footer>

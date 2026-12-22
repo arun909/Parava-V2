@@ -33,7 +33,12 @@ export default defineConfig({
   devToolbar: { enabled: false },
   // src/components/react is kept for a future React app and React is not installed; keep
   // Vite's dependency scan out of it so `astro dev` doesn't fail to resolve react.
-  vite: { optimizeDeps: { entries: ["!src/components/react/**"] } },
+  vite: {
+    optimizeDeps: { entries: ["!src/components/react/**"] },
+    // In development the Worker (wrangler dev, started by ./parava) answers /api/…, e.g. a
+    // bird's recent sightings; in production a Worker route on the site's domain will.
+    server: { proxy: { "/api": "http://localhost:8787" } },
+  },
   // Old routes from the first skeleton. The map, calendar and places index are now the
   // Migration page; the watchlist is parked until saved lists come back.
   redirects: {

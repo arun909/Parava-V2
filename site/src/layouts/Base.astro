@@ -9,37 +9,50 @@ import Header from "../components/Header.astro";
 interface Props {
   title: string;
   description?: string;
-  refreshed?: string;
+  /** Show the header search button (default true). */
+  search?: boolean;
+  /** Show the site footer (default true). */
+  footer?: boolean;
+  /** Let the page use more of a wide screen (card grids). */
+  wide?: boolean;
+  /** Use the whole width of the screen, with only side padding (species page). */
+  full?: boolean;
+  /** Dark colours for the whole page, as on the landing page (the bird-browsing pages). */
+  dark?: boolean;
+  /** Dark header only, on an otherwise light page. */
+  darkHeader?: boolean;
 }
 
-const { title, description = "A birding companion for India.", refreshed } = Astro.props;
+const {
+  title,
+  description = "A birding companion for India.",
+  search = true,
+  footer = true,
+  wide = false,
+  full = false,
+  dark = false,
+  darkHeader = false,
+} = Astro.props;
 const fullTitle = title === "Parava" ? title : `${title} · Parava`;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class:list={[{ "theme-dark": dark }]}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <title>{fullTitle}</title>
-    <script is:inline>
-      // Apply a saved light/dark choice before first paint (see ThemeToggle.astro).
-      try {
-        const t = localStorage.getItem("parava-theme");
-        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
-      } catch {}
-    </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <Font cssVariable="--font-text" preload={[{ weight: 400, style: "normal", subset: "latin" }]} />
     <Font cssVariable="--font-display" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <Header />
-    <main id="main" class="container site-main">
+    <Header search={search} dark={dark || darkHeader} />
+    <main id="main" class:list={["container site-main", { "container--wide": wide, "container--full": full }]}>
       <slot />
     </main>
-    <Footer refreshed={refreshed} />
+    {footer && <Footer />}
   </body>
 </html>

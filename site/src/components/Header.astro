@@ -1,14 +1,21 @@
 ---
 import { isActive, primaryNav } from "../lib/nav";
 import Search from "./Search.astro";
-import ThemeToggle from "./ThemeToggle.astro";
 
+interface Props {
+  /** Show the "Find a bird" search button. */
+  search?: boolean;
+  /** Dark header on a light page (the migration page). */
+  dark?: boolean;
+}
+
+const { search = true, dark = false } = Astro.props;
 const { pathname } = Astro.url;
 ---
 
-<header class="site-header">
+<header class:list={["site-header", { "theme-dark": dark }]}>
   <div class="site-header__inner">
-    <a class="site-header__brand" href="/">Parava</a>
+    <a class="site-header__brand" href="/" aria-label="Parava">P<span class="site-header__brand-rest">arava</span></a>
     <nav class="site-nav" aria-label="Primary">
       <ul class="site-nav__list">
         {
@@ -23,8 +30,7 @@ const { pathname } = Astro.url;
       </ul>
     </nav>
     <div class="site-header__tools">
-      <ThemeToggle />
-      <Search />
+      {search && <Search />}
     </div>
   </div>
 </header>
