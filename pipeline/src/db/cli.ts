@@ -23,13 +23,14 @@ import { loadEbirdDistricts, loadHotspots } from "./load/ebird-regions.ts";
 import { loadEbirdTaxonomy } from "./load/ebird-taxonomy.ts";
 import { loadIndiaChecklist } from "./load/india-checklist.ts";
 import { loadSoib } from "./load/soib.ts";
+import { loadWikidataNames } from "./load/wikidata-names.ts";
 import { companions, findRelease, readManifest, verifiedFile } from "./manifest.ts";
 import { migrateAll } from "./migrate.ts";
 import { dbFile, defaultPaths, type Paths } from "./paths.ts";
 import { writeReport } from "./report.ts";
 
 /** Sources whose loader writes the base, inside one release transaction. */
-const BASE_LOADERS = ["india-checklist", "soib", "ebird-tax", "avonet", "ebird-api"];
+const BASE_LOADERS = ["india-checklist", "soib", "ebird-tax", "avonet", "ebird-api", "wikidata"];
 
 export async function load(
   p: Paths,
@@ -72,6 +73,7 @@ export async function load(
       else if (sourceId === "ebird-tax") await loadEbirdTaxonomy(db, wb, r, raw, log);
       else if (sourceId === "avonet") await loadAvonet(db, wb, r, raw, log);
       else if (sourceId === "ebird-api") await loadEbirdDistricts(db, file, r, log);
+      else if (sourceId === "wikidata") await loadWikidataNames(db, file, r, log);
     });
     releases = (
       await db.rows<{ release_id: string }>("SELECT release_id FROM source_release ORDER BY 1")

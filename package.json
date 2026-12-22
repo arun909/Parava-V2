@@ -23,9 +23,22 @@
     "db:ui": "bun pipeline/src/db/ui.ts",
     "db:export-site": "bun pipeline/src/db/export-site.ts",
     "db:export-outline": "bun pipeline/src/db/export-outline.ts",
+    "db:export-borders": "bun pipeline/src/db/export-borders.ts",
+    "db:export-times": "bun pipeline/src/db/export-birding-times.ts",
     "media:fetch": "bun --env-file=pipeline/.env pipeline/src/media/fetch.ts",
     "media:upload": "bun --env-file=pipeline/.env pipeline/src/media/upload.ts",
-    "routes:build": "bun pipeline/src/routes/build.ts"
+    "names:fetch": "bun --env-file=pipeline/.env pipeline/src/names/fetch.ts",
+    "audio:fetch": "bun --env-file=pipeline/.env pipeline/src/media/audio-fetch.ts",
+    "routes:build": "bun pipeline/src/routes/build.ts",
+    "paths:build": "bun --env-file=pipeline/.env pipeline/src/paths/build.ts",
+    "ranges:build": "bun --env-file=pipeline/.env pipeline/src/ranges/build.ts",
+    "wherewhen:build": "bun pipeline/src/wherewhen/build.ts",
+    "cube:build": "bun pipeline/src/cube/build.ts",
+    "cube:check": "bun pipeline/src/cube/check.ts",
+    "ebd:refresh": "bun pipeline/src/features/cli.ts refresh",
+    "ebd:report": "bun pipeline/src/features/cli.ts report",
+    "ebd:publish": "bun pipeline/src/features/cli.ts publish",
+    "ebd:rollback": "bun pipeline/src/features/cli.ts rollback"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
