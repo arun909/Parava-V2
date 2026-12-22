@@ -95,7 +95,8 @@ export function weekOf(d: Date): number {
   return d.getMonth() * 4 + Math.min(3, Math.floor(((d.getDate() - 1) / days) * 4));
 }
 
-export const weekLabel = (w: number): string => `${ORD[w % 4]} week of ${MONTHS[Math.floor(w / 4)]}`;
+export const weekLabel = (w: number): string =>
+  `${ORD[w % 4]} week of ${MONTHS[Math.floor(w / 4)]}`;
 export const weekShort = (w: number): string => `${ORD[w % 4]} wk ${MONTHS[Math.floor(w / 4)]}`;
 
 const ON = 0.1;
@@ -163,7 +164,9 @@ export function recentFor(code: string): { fetchedAt: string | null; states: Rec
 export function stateNames(): Record<string, string> {
   const file = join(process.cwd(), ".data", "places", "index.json");
   if (!existsSync(file)) return {};
-  const idx = JSON.parse(readFileSync(file, "utf8")) as { states: { code: string; name: string }[] };
+  const idx = JSON.parse(readFileSync(file, "utf8")) as {
+    states: { code: string; name: string }[];
+  };
   return Object.fromEntries(idx.states.map((s) => [s.code, s.name]));
 }
 
