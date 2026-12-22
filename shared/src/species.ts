@@ -2,7 +2,8 @@
  * Species records as exported from the base database for the site.
  * Category fields hold lookup codes; resolve labels with {@link Lookups}.
  */
-import type { SpeciesPhoto } from "./media.ts";
+import type { SpeciesCall, SpeciesPhoto } from "./media.ts";
+import type { LocalName } from "./names.ts";
 
 /** A lookup code, e.g. `within-india-migrant`. */
 export type Code = string;
@@ -60,6 +61,9 @@ export interface SpeciesDetail extends SpeciesSummary {
     migratoryParts: Code[];
     endemicity: Code | null;
     endemicRegions: Code[];
+    endemicSubcontinent: boolean | null;
+    endemicHimalaya: boolean | null;
+    islandOnly: boolean | null;
     vagrant: boolean | null;
     historical: boolean | null;
   };
@@ -88,6 +92,10 @@ export interface SpeciesDetail extends SpeciesSummary {
   assessments: Assessment[];
   /** The selected photo, or null if none has been fetched yet. */
   photo: SpeciesPhoto | null;
+  /** Selected recordings, song first; empty if none has been chosen yet. */
+  calls: SpeciesCall[];
+  /** Names in Indian languages (Wikidata, unreviewed unless marked), preferred first. */
+  localNames: LocalName[];
   /** Releases the record was built from. */
   releases: string[];
 }

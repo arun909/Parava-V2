@@ -35,3 +35,21 @@ export const PHOTO_SOURCE_NAME: Record<PhotoSource, string> = {
 /** R2 key of one size of a photo. Stable, so the files can be cached forever. */
 export const photoKey = (mediaId: string, size: "sm" | "lg"): string =>
   `media/photo/${mediaId}/${size}.jpg`;
+
+/** A recording on a species page, played from xeno-canto. */
+export interface SpeciesCall {
+  /** The audio file at xeno-canto. */
+  src: string;
+  type: "song" | "call" | "other";
+  durationS: number | null;
+  /** The recordist. */
+  credit: string;
+  /** e.g. `CC BY-NC-SA 4.0` */
+  licence: string;
+  licenceUrl: string | null;
+  /** The recording's page on xeno-canto, which the credit links to. */
+  sourceUrl: string;
+  /** e.g. `Lachung, North Sikkim, India` */
+  place: string | null;
+  recordedOn: string | null;
+}

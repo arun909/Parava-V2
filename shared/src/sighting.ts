@@ -82,6 +82,20 @@ export type PackedLoc = [string, string | null, number, number, RegionCode];
 /** [species code, index into locs, at, count or null, subId, flags] */
 export type PackedRow = [string, number, string, number | null, string, number];
 
+/**
+ * Where one bird was reported in the last `back` days, in India or one state, as the Worker
+ * serves it (/api/recent/{species}): the latest report at each place.
+ * rows: [lon, lat, when ('2026-12-14 07:10' or '2026-12-14', local time), place name or null
+ * for a private location, eBird checklist id].
+ */
+export interface BirdRecent {
+  species: string;
+  region: RegionCode; // 'IN' or a state, 'IN-KL'
+  fetchedAt: string; // ISO time the Worker asked eBird
+  back: number; // days covered
+  rows: [number, number, string, string | null, string][];
+}
+
 export interface RecentFile {
   region: RegionCode; // 'IN-KL', or 'IN' for a species file
   fetchedAt: string; // ISO time of the fetch
