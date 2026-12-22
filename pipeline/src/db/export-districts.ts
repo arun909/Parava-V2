@@ -82,9 +82,9 @@ const districts = rows.flatMap((r) => {
   ) as Ring[][];
   const rings = polys
     .map((p) =>
-      p[0]
+      (p[0] ?? [])
         .map(([x, y]) => [round(x), round(y)] as [number, number])
-        .filter((pt, i, a) => i === 0 || pt[0] !== a[i - 1][0] || pt[1] !== a[i - 1][1]),
+        .filter((pt, i, a) => i === 0 || pt[0] !== a[i - 1]?.[0] || pt[1] !== a[i - 1]?.[1]),
     )
     .filter((ring) => ring.length >= 4);
   if (rings.length === 0) return [];

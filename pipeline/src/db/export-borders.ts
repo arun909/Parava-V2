@@ -59,7 +59,7 @@ const round = (n: number) => Math.round(n * scale) / scale;
 const clean = (pts: Pt[]): Pt[] =>
   pts
     .map(([x, y]) => [round(x), round(y)] as Pt)
-    .filter((pt, i, a) => i === 0 || pt[0] !== a[i - 1][0] || pt[1] !== a[i - 1][1]);
+    .filter((pt, i, a) => i === 0 || pt[0] !== a[i - 1]?.[0] || pt[1] !== a[i - 1]?.[1]);
 
 const file = districtsFile();
 const db = await DuckDBInstance.create(":memory:");
@@ -87,7 +87,7 @@ const [{ before, after }] = (
   await conn.runAndReadAll(`
     SELECT (SELECT sum(ST_Area(g)) FROM src) AS before, (SELECT ST_Area(c) FROM cleaned) AS after
   `)
-).getRowObjects() as { before: number; after: number }[];
+).getRowObjects() as [{ before: number; after: number }];
 if (Math.abs(after - before) / before > 0.005) {
   throw new Error(`Cleaning changed India's area from ${before} to ${after} square degrees`);
 }

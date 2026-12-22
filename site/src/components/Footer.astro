@@ -69,8 +69,8 @@ const aboutLinks = [
                       item.colours && (
                         <defs>
                           <linearGradient id={`footer-social-${i}`} gradientUnits="userSpaceOnUse" x1="3" y1="21" x2="21" y2="3">
-                            {item.colours.map((c, j) => (
-                              <stop offset={j / (item.colours.length - 1)} stop-color={c} />
+                            {item.colours.map((c, j, all) => (
+                              <stop offset={j / (all.length - 1)} stop-color={c} />
                             ))}
                           </linearGradient>
                         </defs>

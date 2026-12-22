@@ -44,7 +44,7 @@ function toPolygons(geojson: string): Polygon[] {
     p.map((ring) =>
       ring
         .map(([x, y]) => [round(x), round(y)] as [number, number])
-        .filter((pt, i, a) => i === 0 || pt[0] !== a[i - 1][0] || pt[1] !== a[i - 1][1]),
+        .filter((pt, i, a) => i === 0 || pt[0] !== a[i - 1]?.[0] || pt[1] !== a[i - 1]?.[1]),
     ),
   );
 }
@@ -66,9 +66,9 @@ const [indiaRow] = (
     SELECT ST_AsGeoJSON(ST_SimplifyPreserveTopology(ST_Collect(list(geom)), ${TOLERANCE})) AS j
     FROM parts WHERE ST_Area(geom) >= ${MIN_AREA}
   `)
-).getRowObjectsJson() as { j: string }[];
+).getRowObjectsJson() as [{ j: string }];
 
-const india = toPolygons(indiaRow.j).filter((p) => p[0].length >= 4);
+const india = toPolygons(indiaRow.j).filter((p) => (p[0]?.length ?? 0) >= 4);
 
 // Lines between states: every state's edge, minus anything on India's own edge (the coast
 // and the national border), simplified like the outline.
