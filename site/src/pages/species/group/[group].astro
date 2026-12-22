@@ -1,0 +1,530 @@
+---
+/**
+ * One bird group: its species as photo cards with just the name. Filter chips (status,
+ * endemic, threatened, SoIB high priority) hide the cards that don't match; only chips that
+ * match something in the group are drawn. The filter lives in the URL, as on /species/.
+ */
+import BackButton from "../../../components/BackButton.astro";
+import PageHeader from "../../../components/PageHeader.astro";
+import PhotoCard from "../../../components/PhotoCard.astro";
+import Base from "../../../layouts/Base.astro";
+import { type GroupBlock, speciesGroups } from "../../../lib/groups-data";
+import { filterFacts, STATUS_TAG_LABEL, STATUS_TAGS } from "../../../lib/species-filter";
+
+export function getStaticPaths() {
+  return speciesGroups().map((block) => ({ params: { group: block.group.id }, props: { block } }));
+}
+
+interface Props {
+  block: GroupBlock;
+}
+
+const { group, species } = Astro.props.block;
+const facts = species.map(filterFacts);
+const chips = [
+  ...STATUS_TAGS.map((t) => ({
+    key: `status:${t}`,
+    text: STATUS_TAG_LABEL[t],
+    n: facts.filter((f) => f.k.includes(t)).length,
+  })),
+  { key: "endemic", text: "Endemic to India", n: facts.filter((f) => f.e).length },
+  { key: "threatened", text: "Threatened", n: facts.filter((f) => f.th).length },
+  { key: "priority", text: "SoIB high priority", n: facts.filter((f) => f.hp).length },
+].filter((c) => c.n > 0);
+---
+
+<Base
+  footer={false}
+  wide
+  dark
+  title={group.label}
+  description={`${group.label}: ${species.length} species in India.`}
+>
+  <div class="group-head">
+    <div class="group-title">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <BackButton href="/species/" label="Species" />
+      </nav>
+      <PageHeader title={group.label} />
+      <button
+        type="button"
+        class="gf-toggle"
+        aria-expanded="false"
+        aria-controls="group-filter"
+        aria-label="Filter birds"
+        title="Filter birds"
+        data-filter-toggle
+        hidden
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 4h18l-7 9v6l-4 2v-8z"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="gf-line" id="group-filter" data-group-filter hidden>
+    <div class="gf" role="group" aria-label="Filter species">
+      <button type="button" class="gf-chip" data-key="" aria-pressed="true">
+        All <span class="gf-n">{species.length}</span>
+      </button>
+      {
+        chips.map((c) => (
+          <button type="button" class="gf-chip" data-key={c.key} aria-pressed="false">
+            {c.text} <span class="gf-n">{c.n}</span>
+          </button>
+        ))
+      }
+    </div>
+      <button type="button" class="gf-clear" aria-label="Clear filters" title="Clear filters" data-clear disabled>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12.5 20 9 17.5V12L3 4h16l-4 5.3"></path>
+          <path d="m15.5 14.5 5.5 5.5M21 14.5 15.5 20"></path>
+        </svg>
+        <span class="gf-clear-text">Clear filters</span>
+      </button>
+    </div>
+    <span class="gf-total" aria-hidden="true" data-group-total></span>
+    <p class="visually-hidden" aria-live="polite" data-group-count></p>
+  </div>
+  <ul class="bird-cards" data-group-cards>
+    {
+      species.map((s, i) => (
+        <PhotoCard
+          href={`/species/${s.slug}/`}
+          title={s.enName}
+          photoOf={s}
+          lazy={i >= 10}
+          facts={facts[i]}
+        />
+      ))
+    }
+  </ul>
+</Base>
+
+<script>
+  import {
+    type FilterFacts,
+    filterFromQuery,
+    filterToQuery,
+    isFiltering,
+    matches,
+    NO_FILTER,
+    type SpeciesFilter,
+    type StatusTag,
+  } from "../../../lib/species-filter";
+
+  const bar = document.querySelector<HTMLElement>("[data-group-filter]");
+  const countLine = document.querySelector<HTMLElement>("[data-group-count]");
+  const cards = [...document.querySelectorAll<HTMLElement>("[data-group-cards] > [data-facts]")].map(
+    (el) => ({ el, facts: JSON.parse(el.dataset.facts!) as FilterFacts }),
+  );
+
+  const clear = document.querySelector<HTMLButtonElement>("[data-clear]");
+  const total = document.querySelector<HTMLElement>("[data-group-total]");
+  const toggle = document.querySelector<HTMLButtonElement>("[data-filter-toggle]");
+
+  if (bar && countLine && clear && total && toggle) {
+    bar.hidden = false;
+    // Phones and tablets: the chips open and close from the filter button on the name's line
+    toggle.hidden = false;
+    toggle.addEventListener("click", () => {
+      setOpen(!toggle.getAttribute("aria-expanded")?.includes("true"));
+    });
+    function setOpen(open: boolean) {
+      bar!.closest(".group-head")!.classList.toggle("is-open", open);
+      toggle!.setAttribute("aria-expanded", String(open));
+    }
+    // A tap outside the pop-up, or Esc, closes it
+    document.addEventListener("click", (e) => {
+      const t = e.target as Node;
+      if (!bar.contains(t) && !toggle.contains(t)) setOpen(false);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+    const chips = [...bar.querySelectorAll<HTMLButtonElement>("[data-key]")];
+    const count = (f: SpeciesFilter) => cards.filter((c) => matches(c.facts, f)).length;
+
+    /** The filter after turning a chip on or off. "" is All. */
+    function withChip(f: SpeciesFilter, key: string, on: boolean): SpeciesFilter {
+      if (!key) return NO_FILTER;
+      if (key.startsWith("status:")) return { ...f, status: on ? (key.slice(7) as StatusTag) : null };
+      return { ...f, [key]: on };
+    }
+    const isOn = (f: SpeciesFilter, key: string) =>
+      !key
+        ? !isFiltering(f)
+        : key.startsWith("status:")
+          ? f.status === key.slice(7)
+          : f[key as "endemic" | "threatened" | "priority"];
+
+    let filter = filterFromQuery(new URLSearchParams(location.search));
+    if (!count(filter)) filter = NO_FILTER; // a link's filter that fits no bird in this group
+
+    function render() {
+      clear!.disabled = !isFiltering(filter);
+      toggle!.classList.toggle("is-active", isFiltering(filter)); // a dot on the button
+      // The count circle (phones only) shows while a filter is on
+      total!.textContent = isFiltering(filter) ? String(count(filter)) : "";
+      for (const c of cards) c.el.hidden = !matches(c.facts, filter);
+      for (const b of chips) {
+        const key = b.dataset.key!;
+        const on = isOn(filter, key);
+        // How many birds there would be with this chip on; one that would leave none is off.
+        const n = count(withChip(filter, key, true));
+        b.setAttribute("aria-pressed", String(on));
+        b.disabled = n === 0;
+        b.querySelector(".gf-n")!.textContent = String(n);
+      }
+    }
+
+    function update(next: SpeciesFilter) {
+      filter = next;
+      history.replaceState(null, "", `${location.pathname}${filterToQuery(filter)}`);
+      window.scrollTo(0, 0);
+      render();
+      countLine!.textContent = `${count(filter)} species`;
+    }
+
+    bar.addEventListener("click", (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-key]");
+      if (!b) return;
+      const key = b.dataset.key!;
+      update(withChip(filter, key, !isOn(filter, key)));
+    });
+    clear.addEventListener("click", () => {
+      update(NO_FILTER);
+      // The button turns itself off, so hand keyboard focus to "All".
+      chips[0]?.focus({ preventScroll: true });
+    });
+    render();
+  }
+</script>
+
+<style>
+  :global(.site-main:has(> .group-head)) {
+    padding-top: 0;
+  }
+  /* The group's name stays pinned under the site header while the cards scroll beneath it. */
+  .group-head {
+    --link-h: 3rem;
+    position: sticky;
+    /* On small screens the back link sits above the name and scrolls away, to save height */
+    top: calc(var(--header-h) - var(--link-h));
+    z-index: 5;
+    margin-bottom: var(--space-2);
+    padding-block: var(--space-2);
+    background: var(--color-background);
+  }
+  .breadcrumb {
+    height: var(--link-h);
+    margin: 0;
+  }
+  .group-head :global(.page-header),
+  .group-head :global(h1) {
+    margin: 0;
+    text-align: center;
+  }
+  .group-title {
+    position: relative;
+  }
+  /* One line of chips; on phones it scrolls sideways. */
+  .gf-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+  .gf {
+    min-width: 0;
+    display: flex;
+    justify-content: safe center;
+    gap: 0.4rem;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .gf-line[hidden] {
+    display: none;
+  }
+  /* Grey until a filter is on, then saffron, as on /species/. */
+  .gf-clear {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 1.5px solid var(--color-support);
+    border-radius: 50%;
+    background: none;
+    color: var(--color-support);
+    cursor: pointer;
+  }
+  .gf-clear:hover:enabled {
+    background: var(--color-support);
+    color: var(--color-background);
+  }
+  .gf-clear:disabled {
+    border-color: var(--color-border-strong);
+    color: var(--color-text-muted);
+    opacity: 0.45;
+    cursor: default;
+  }
+  .gf-chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 2.25rem;
+    padding: 0 0.75em;
+    border: 1.5px solid var(--color-border-strong);
+    border-radius: 999px;
+    background: var(--color-background);
+    color: var(--color-text);
+    font: 600 0.875rem/1 var(--font-text);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .gf-chip:hover:enabled {
+    background: var(--color-surface-hover);
+  }
+  .gf-chip[aria-pressed="true"] {
+    border-color: var(--color-accent);
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+  }
+  .gf-chip:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .gf-n {
+    color: var(--color-text-muted);
+    font-weight: 400;
+  }
+  /* With room beside the centred name, the back link shares its line and stays too */
+  @media (min-width: 60rem) {
+    .group-head {
+      top: var(--header-h);
+    }
+    .breadcrumb {
+      position: absolute;
+      inset-block: 0;
+      height: auto;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+  }
+  /* Phones and tablets: the back icon sits on the name's line, at the left, and stays pinned
+     with it; the name keeps clear of it. */
+  @media (max-width: 59.99rem) {
+    .group-head {
+      top: var(--header-h);
+    }
+    .breadcrumb {
+      position: absolute;
+      inset-block: 0;
+      left: 0;
+      z-index: 1;
+      height: auto;
+      display: flex;
+      align-items: center;
+    }
+    .group-head :global(h1) {
+      padding-inline: 2.75rem;
+      font-size: 1.375rem;
+    }
+    /* The back button, sized to the smaller name */
+    .group-head :global(.back-btn) {
+      width: 2rem;
+      height: 2rem;
+      min-height: 2rem;
+    }
+    .group-head :global(.back-btn svg) {
+      width: 16px;
+      height: 16px;
+    }
+  }
+  /* The count circle is for phones only (below) */
+  .gf-total {
+    display: none;
+  }
+  /* Phones and tablets: as on /species/, the chips stay in one row under the name, pinned with
+     it, scrolling sideways; the clear button shows only while a filter is on, and the count is a
+     yellow circle at the bottom right of the screen. */
+  @media (max-width: 59.99rem) {
+    :global(.site-main:has(> .group-head)) {
+      padding-bottom: 5.5rem; /* room for the count circle, so it never covers the last cards */
+    }
+    .gf-line {
+      justify-content: flex-start;
+    }
+    .gf {
+      flex: 0 1 auto;
+      justify-content: flex-start;
+    }
+    .gf-chip {
+      min-height: 2rem;
+      font-size: 0.8rem;
+    }
+    .gf-clear:disabled {
+      display: none;
+    }
+    .gf-total:not(:empty) {
+      position: fixed;
+      right: var(--space-3);
+      bottom: max(var(--space-3), env(safe-area-inset-bottom));
+      z-index: 6;
+      display: grid;
+      place-items: center;
+      align-content: center;
+      gap: 0.125rem;
+      width: 4rem;
+      height: 4rem;
+      border-radius: 50%;
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+      font: 700 1.15rem/1 var(--font-text);
+      box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+    }
+    .gf-total:not(:empty)::after {
+      content: "species";
+      font-size: 0.65rem;
+      font-weight: 600;
+    }
+  }
+  .gf-clear-text {
+    display: none;
+  }
+  /* The filter button: phones and tablets only. A filled yellow circle with a soft glow, so
+     it can't be missed; a saffron dot on it while a filter is on. */
+  .gf-toggle {
+    display: none;
+  }
+  @media (max-width: 59.99rem) {
+    .gf-toggle:not([hidden]) {
+      position: absolute;
+      top: 50%;
+      right: 0;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 2rem;
+      height: 2rem;
+      padding: 0;
+      border: 2px solid var(--color-accent);
+      border-radius: 50%;
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent) 55%, transparent);
+      transform: translateY(-50%);
+      cursor: pointer;
+    }
+    .gf-toggle[aria-expanded="true"] {
+      background: var(--color-background);
+      color: var(--color-accent);
+    }
+    .gf-toggle.is-active::after {
+      content: "";
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 0.625rem;
+      height: 0.625rem;
+      border: 2px solid var(--color-background);
+      border-radius: 50%;
+      background: var(--color-support);
+    }
+    /* The chips: hidden until the button opens them, then in a pop-up panel under the button,
+       over the cards, one option a row */
+    .gf-line {
+      display: none;
+    }
+    .group-head.is-open .gf-line:not([hidden]) {
+      position: absolute;
+      top: calc(100% - var(--space-1));
+      right: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--space-1);
+      width: min(14rem, 100%);
+      margin: 0;
+      padding: 0.375rem;
+      /* The site's glass look (.glass in global.css): dark green, blurred, a faint shine on top */
+      border: 1px solid color-mix(in srgb, var(--white) 16%, transparent);
+      border-radius: 12px;
+      background:
+        linear-gradient(160deg, color-mix(in srgb, var(--white) 10%, transparent), transparent 45%),
+        color-mix(in srgb, var(--ink) 70%, transparent);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      backdrop-filter: blur(22px) saturate(160%);
+      box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--white) 18%, transparent),
+        0 1.25rem 3rem color-mix(in srgb, var(--black) 45%, transparent);
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .group-head.is-open .gf-line:not([hidden]) {
+        background: var(--ink);
+      }
+    }
+    /* Plain rows, no borders; the chosen ones in yellow on a light yellow tint */
+    .gf {
+      flex-direction: column;
+      gap: 0.125rem;
+      overflow: visible;
+    }
+    .gf-chip {
+      justify-content: space-between;
+      min-height: 2.25rem;
+      padding-inline: 0.625rem;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--white);
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .gf-chip:hover:enabled {
+      background: color-mix(in srgb, var(--white) 8%, transparent);
+    }
+    .gf-chip[aria-pressed="true"] {
+      box-shadow: none;
+      background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+      color: var(--color-accent);
+      font-weight: 600;
+    }
+    .gf-n {
+      color: color-mix(in srgb, var(--white) 60%, transparent);
+      font-size: 0.8rem;
+    }
+    .gf-chip[aria-pressed="true"] > .gf-n {
+      color: var(--color-accent);
+    }
+    /* Clear: a full-width text button under the options, with a line above it */
+    .gf-clear {
+      width: auto;
+      height: 2.25rem;
+      margin-top: 0.125rem;
+      border: 0;
+      border-top: 1px solid color-mix(in srgb, var(--white) 14%, transparent);
+      border-radius: 0 0 6px 6px;
+      background: transparent;
+      color: var(--color-support);
+      font: 600 0.85rem/1 var(--font-text);
+    }
+    .gf-clear:hover:enabled {
+      background: color-mix(in srgb, var(--color-support) 14%, transparent);
+      color: var(--color-support);
+    }
+    .gf-clear svg {
+      display: none;
+    }
+    .gf-clear-text {
+      display: inline;
+    }
+  }
+</style>

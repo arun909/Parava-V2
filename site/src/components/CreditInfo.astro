@@ -1,0 +1,116 @@
+---
+/**
+ * A small "i" button that shows a credit (author, licence, source) in a box beside it. The
+ * licences require the credit to be shown: this keeps it one tap away without taking room.
+ * The box closes on a second tap, a tap elsewhere, or Escape. Place it inside a positioned
+ * parent; `place` says where the box opens from.
+ */
+interface Props {
+  label: string;
+  /** "up": the box opens above the button, right-aligned (over a photo); "down": below it. */
+  place?: "up" | "down";
+  class?: string;
+}
+
+const { label, place = "down", class: cls } = Astro.props;
+const id = `credit-${Math.random().toString(36).slice(2, 9)}`;
+---
+
+<div class:list={["credit-info", `credit-info--${place}`, cls]} data-credit-info>
+  <button type="button" class="credit-info__btn" aria-label={label} aria-expanded="false" aria-controls={id}>
+    i
+  </button>
+  <div class="credit-info__box" id={id} hidden>
+    <slot />
+  </div>
+</div>
+
+<script>
+  const roots = [...document.querySelectorAll<HTMLElement>("[data-credit-info]")];
+  const close = (r: HTMLElement) => {
+    r.querySelector(".credit-info__btn")?.setAttribute("aria-expanded", "false");
+    r.querySelector<HTMLElement>(".credit-info__box")!.hidden = true;
+  };
+  for (const r of roots) {
+    const btn = r.querySelector<HTMLButtonElement>(".credit-info__btn")!;
+    const box = r.querySelector<HTMLElement>(".credit-info__box")!;
+    btn.addEventListener("click", () => {
+      const open = box.hidden;
+      for (const o of roots) close(o);
+      box.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+    });
+  }
+  document.addEventListener("click", (e) => {
+    for (const r of roots) if (!r.contains(e.target as Node)) close(r);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") for (const r of roots) close(r);
+  });
+</script>
+
+<style>
+  .credit-info {
+    position: relative;
+  }
+  .credit-info__btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / 0.35);
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.3);
+    color: rgb(255 255 255 / 0.8);
+    font: italic 600 0.65rem/1 Georgia, serif;
+    cursor: pointer;
+  }
+  .credit-info__btn[aria-expanded="true"] {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+  /* Small to look at, still easy to tap */
+  .credit-info__btn::after {
+    content: "";
+    position: absolute;
+    inset: -0.7rem;
+  }
+  .credit-info__box {
+    position: absolute;
+    z-index: 4;
+    right: 0;
+    width: max-content;
+    max-width: min(18rem, 80vw);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    background: var(--color-background);
+    color: var(--color-text);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+    font-size: 0.8rem;
+    line-height: 1.45;
+    text-align: left;
+  }
+  .credit-info__box[hidden] {
+    display: none;
+  }
+  .credit-info--up .credit-info__box {
+    bottom: calc(100% + 0.4rem);
+  }
+  .credit-info--down .credit-info__box {
+    top: calc(100% + 0.4rem);
+  }
+  .credit-info__box :global(p) {
+    margin: 0;
+  }
+  .credit-info__box :global(p + p) {
+    margin-top: 0.35rem;
+  }
+  .credit-info__box :global(a) {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+</style>

@@ -1,0 +1,72 @@
+---
+/**
+ * A species' names in the ten Indian languages, in a fixed order, with each language's own
+ * name for itself. Every name carries its `lang`, so the browser picks a font for its script.
+ * Names come from Wikidata and are unreviewed until an editor checks them.
+ */
+import { LOCAL_LANGS, type LocalName } from "@parava/shared";
+
+interface Props {
+  names: LocalName[];
+}
+
+const { names } = Astro.props;
+const rows = LOCAL_LANGS.map((l) => ({
+  lang: l,
+  // Preferred first, as exported
+  names: names.filter((n) => n.lang === l.code),
+})).filter((r) => r.names.length);
+const unreviewed = names.some((n) => !n.reviewed);
+---
+
+<section class="facts local-names" aria-labelledby="local-names-title">
+  <h2 id="local-names-title">Names in Indian languages</h2>
+  {
+    rows.length ? (
+      <dl>
+        {rows.map((r) => (
+          <div>
+            <dt>
+              {r.lang.en} <span lang={r.lang.code} class="muted">{r.lang.native}</span>
+            </dt>
+            <dd lang={r.lang.code}>
+              <span class="local-names__main">{r.names[0]?.name}</span>
+              {r.names.length > 1 && (
+                <span class="muted">
+                  {", "}
+                  {r.names
+                    .slice(1)
+                    .map((n) => n.name)
+                    .join(", ")}
+                </span>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    ) : (
+      <p class="muted">No names yet.</p>
+    )
+  }
+  {
+    unreviewed && (
+      <p class="local-names__note muted">
+        From <a href="https://www.wikidata.org">Wikidata</a>, not yet reviewed. Some names may be
+        wrong.
+      </p>
+    )
+  }
+</section>
+
+<style>
+  .local-names dd {
+    line-height: 1.6;
+  }
+  .local-names__main {
+    font-size: 1.125rem;
+  }
+  .local-names__note {
+    margin-top: var(--space-2);
+    font-size: var(--type-small);
+  }
+</style>

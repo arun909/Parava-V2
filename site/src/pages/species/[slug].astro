@@ -1,11 +1,31 @@
 ---
-import { LOOKUP_SCHEME as S, type SpeciesSummary, type Trend } from "@parava/shared";
-import Facts from "../../components/Facts.astro";
-import PageHeader from "../../components/PageHeader.astro";
-import Placeholder from "../../components/Placeholder.astro";
+import { groupOfFamily, migrantKind, noPathReason, LOOKUP_SCHEME as S, type SpeciesSummary } from "@parava/shared";
+import BackButton from "../../components/BackButton.astro";
+import SpeciesCalls from "../../components/SpeciesCalls.astro";
+import SpeciesCredits from "../../components/SpeciesCredits.astro";
+import SpeciesEbd from "../../components/SpeciesEbd.astro";
+import SpeciesFindMe from "../../components/SpeciesFindMe.astro";
+import SpeciesGlance from "../../components/SpeciesGlance.astro";
+import SpeciesLastSeen from "../../components/SpeciesLastSeen.astro";
+import SpeciesLocalNames from "../../components/SpeciesLocalNames.astro";
 import SpeciesPhoto from "../../components/SpeciesPhoto.astro";
+import SpeciesPath from "../../islands/SpeciesPath.svelte";
+import SpeciesWhereWhen from "../../islands/SpeciesWhereWhen.svelte";
 import Base from "../../layouts/Base.astro";
-import { label, speciesDetail, speciesIndex } from "../../lib/data";
+import { arrivalsOf } from "../../lib/arrival";
+import {
+  ebdBundle,
+  indiaStates,
+  label,
+  pathIndex,
+  rangeIndex,
+  sensitiveSpecies,
+  speciesDetail,
+  speciesIndex,
+  whereWhenIndex,
+} from "../../lib/data";
+import { findMe } from "../../lib/find-me-data";
+import { birdPlaces } from "../../lib/places-data";
 
 export function getStaticPaths() {
   return speciesIndex().map((s) => ({ params: { slug: s.slug }, props: { summary: s } }));
@@ -16,171 +36,230 @@ interface Props {
 }
 
 const sp = speciesDetail(Astro.props.summary.slug);
-const many = (scheme: string, codes: string[]) =>
-  codes.map((c) => label(scheme, c)).join(", ") || null;
-const pct = (v: number | null) => (v === null ? null : `${Math.round(v * 100)}%`);
-const trend = (t: Trend) => {
-  const name = label(S.trend, t.status) ?? "—";
-  if (t.meanPct === null) return name;
-  const ci = t.lciPct !== null && t.uciPct !== null ? ` (${t.lciPct} to ${t.uciPct})` : "";
-  return `${name}: ${t.meanPct}%${ci}`;
+// The back button goes up a level, to the bird's group (or back to wherever the visitor came from)
+const group = groupOfFamily(Astro.props.summary.familySci);
+// The migration path button (and the reason when there is no path) is hidden for now
+const SHOW_PATH: boolean = false;
+// "Last seen" is hidden for now; the layout makes room for it again when it is back
+const SHOW_LAST_SEEN: boolean = false;
+// The fact tiles under the story cards (SpeciesGlance) are hidden for now: "Meet the bird" is
+// only the photo, the calls, "Who I am" and "How I live"
+const SHOW_GLANCE: boolean = false;
+// "Can you find me?" (in the "Where and when" tab) is hidden for now
+const SHOW_FIND_ME: boolean = false;
+// The credits are hidden while the design is settled. They must be back, here or elsewhere,
+// before launch: the photo, sound and data licences require them
+const SHOW_CREDITS: boolean = false;
+// An eBird Status & Trends path (bun run paths:build), shown on request under the status;
+// with no path line, the reason in words (every bird gets one or the other)
+const pathEntry = pathIndex().get(Astro.props.summary.slug);
+const path = pathEntry?.model ? pathEntry : undefined;
+const noPath = noPathReason(
+  pathEntry,
+  sp.migratoryStatus,
+  migrantKind(sp.migratoryStatus) !== null,
+);
+
+// "Where and when in India": the long-term picture from eBird (bun run wherewhen:build) and
+// eBird Status & Trends ranges (bun run ranges:build); every absence has a reason in words
+const code = Astro.props.summary.slug;
+const ww = whereWhenIndex();
+const ranges = rangeIndex();
+
+// Scientific names other authorities use for this bird, when they differ from the checklist's.
+const otherSci =
+  [...new Set(sp.names.map((n) => n.sciName))].filter((n) => n !== sp.sciName).join(", ") || null;
+
+// "Endemic to?" in one answer: the region from the India Checklist's endemicity, and whether
+// that region lies wholly in India (e.g. Eastern Himalayas does not; Western Ghats does).
+const endemicArea = label(S.endemicity, sp.status.endemicity);
+const endemicTo =
+  sp.status.endemicity === "non-endemic"
+    ? "Not endemic"
+    : endemicArea && `${endemicArea}${sp.endemicIndia ? " (found only in India)" : ""}`;
+
+// Conservation in plain words. IUCN "Not recognized" (the IUCN doesn't treat the bird as a
+// species of its own) hides the row. Since the 2022 amendment of the Wildlife Protection Act,
+// both schedules ban hunting, trapping and keeping a bird; Schedule I carries the heaviest
+// penalties. "Recent addition" (to India's list, not yet in the Act) hides the row.
+const globalStatus = sp.iucn && sp.iucn !== "NR" ? `${label(S.iucn, sp.iucn)} (IUCN)` : null;
+const PROTECTED: Record<string, string> = {
+  "schedule-i": "Yes, highest protection (Schedule I)",
+  "schedule-ii": "Yes (Schedule II)",
+  "not-scheduled": "Not listed in the Act",
 };
 
-// Alternative names that differ from the India checklist name.
-const otherNames = sp.names.filter((n) => n.enName !== sp.enName || n.sciName !== sp.sciName);
-const india = sp.assessments.find((a) => a.scope === "IN");
-const regional = sp.assessments.filter((a) => a.scope !== "IN");
+// Ecology in plain words. The source codes are SoIB's habitat, diet and activity and
+// AVONET's lifestyle; a code missing here (or "no-information") hides its row.
+const HABITAT: Record<string, string> = {
+  forest: "Forest",
+  "forest-plantation": "Forest and plantations",
+  grassland: "Grassland",
+  "grassland-scrub": "Grassland and scrub",
+  "open-habitat": "Open country",
+  wetland: "Wetlands",
+  "alpine-cold-desert": "Alpine and cold desert",
+  "non-specialized": "Many kinds of habitat",
+};
+const DIET: Record<string, string> = {
+  invertebrate: "Insects and other small animals",
+  "vertebrate-carrion": "Other animals and carrion",
+  "fruit-nectar": "Fruit and nectar",
+  "plant-seed": "Plants and seeds",
+  omnivore: "A bit of everything: plants and animals",
+};
+const LIFESTYLE: Record<string, string> = {
+  insessorial: "Perched in trees and bushes",
+  terrestrial: "On the ground",
+  aerial: "In the air",
+  aquatic: "On the water",
+  generalist: "Anywhere: trees, ground and water",
+};
+const ACTIVE: Record<string, string> = {
+  diurnal: "By day",
+  nocturnal: "At night",
+  "24-hour": "Day and night",
+};
+const plain = (words: Record<string, string>, code: string | null) => (code && words[code]) ?? null;
+// One row for both seasons; say both only when they differ and both are known
+const activeB = plain(ACTIVE, sp.ecology.activityBreeding);
+const activeN = plain(ACTIVE, sp.ecology.activityNonbreeding);
+const active =
+  activeB && activeN && activeB !== activeN
+    ? `${activeB} when breeding, ${activeN.toLowerCase()} otherwise`
+    : (activeB ?? activeN);
+
+// The bird tells its own story, in two cards. Rows without a value are left out;
+// the local names are a dropdown, so they are drawn by their own component.
+const localNames = sp.localNames ?? [];
+const LOCAL = "My local names";
+const yesNo = (v: boolean | null) => (v === null ? null : v ? "Yes" : "No");
+// A bird seen too rarely for "Can you find me?" tells its size, family and the like here
+const find = findMe(sp);
+const moreFacts = find.shares ? [] : find.facts;
+type Row = [label: string, value: string | null | undefined, italic?: boolean];
+const story: { id: string; title: string; rows: Row[] }[] = [
+  {
+    id: "who",
+    title: "Who I am",
+    rows: [
+      ["My scientific name", sp.sciName, true],
+      ["Scientists also call me", otherSci, true],
+      [LOCAL, LOCAL],
+      ["Where I'm endemic to", endemicTo],
+      // Only worth saying when true: birds that in India live only on the islands
+      ["In India, am I only on islands?", sp.status.islandOnly ? "Yes" : null],
+      ["My status in the world", globalStatus],
+      ["My priority in India", label(S.priority, sp.priority)],
+      ["Am I protected in India?", plain(PROTECTED, sp.legal.wpaSchedule)],
+      ...moreFacts,
+    ],
+  },
+  {
+    id: "life",
+    title: "How I live",
+    rows: [
+      ["Where I live", plain(HABITAT, sp.ecology.habitat)],
+      ["What I eat", plain(DIET, sp.ecology.diet)],
+      ["Where you'll see me", plain(LIFESTYLE, sp.ecology.lifestyle)],
+      ["When I'm active", active],
+      ["How I travel", label(S.migratoryStatus, sp.migratoryStatus)],
+      ["Am I a rare visitor (vagrant)?", yesNo(sp.status.vagrant)],
+    ],
+  },
+];
+const parts = story
+  .map((p) => ({ ...p, rows: p.rows.filter(([, v]) => v) }))
+  .filter((p) => p.rows.length);
 ---
 
-<Base title={sp.enName}>
-  <PageHeader title={sp.enName}>
-    <p class="page-header__lede">
-      <em>{sp.sciName}</em>
-      {sp.authority}
-      · {sp.familyEn ?? sp.familySci} · {sp.orderSci}
-    </p>
-  </PageHeader>
+<Base title={sp.enName} footer={false} full dark>
+  <SpeciesEbd slug={code} name={sp.enName}>
+    <BackButton slot="back" href={`/species/group/${group.id}/`} label={group.label} />
+    <div class="species-layout" slot="bird">
+      <div class="species-layout__media">
+        {
+          sp.photo ? (
+            <SpeciesPhoto photo={sp.photo} alt={`${sp.enName} (${sp.sciName})`} credit />
+          ) : (
+            <p class="species-layout__nophoto muted">No photo yet.</p>
+          )
+        }
+        <SpeciesCalls calls={sp.calls ?? []} />
+      </div>
 
-  {
-    sp.photo ? (
-      <SpeciesPhoto photo={sp.photo} alt={`${sp.enName} (${sp.sciName})`} />
-    ) : (
-      <p class="muted">No photo yet.</p>
-    )
-  }
-  <Placeholder label="Call" note="xeno-canto recording, with playback ethics note." />
-  <Placeholder label="Seasonality" note="52-week presence by state. From derived DB." />
-
-  <div class="grid">
-    <Facts
-      title="Status in India"
-      facts={[
-        ["Migratory status", label(S.migratoryStatus, sp.migratoryStatus)],
-        ["Migratory parts", many(S.migratoryPart, sp.status.migratoryParts)],
-        ["Endemicity", label(S.endemicity, sp.status.endemicity)],
-        ["Endemic to India", sp.endemicIndia],
-        ["Endemic regions", many(S.endemicRegion, sp.status.endemicRegions)],
-        ["Vagrant", sp.status.vagrant],
-        ["Historical only", sp.status.historical],
-      ]}
-    />
-    <Facts
-      title="Conservation and law"
-      facts={[
-        ["IUCN", label(S.iucn, sp.iucn)],
-        ["SoIB priority (India)", label(S.priority, sp.priority)],
-        ["Wildlife Protection Act", label(S.wpaSchedule, sp.legal.wpaSchedule)],
-        ["CITES", label(S.cites, sp.legal.cites)],
-        ["CMS", label(S.cms, sp.legal.cms)],
-      ]}
-    />
-    <Facts
-      title="Ecology"
-      facts={[
-        ["Diet", label(S.diet, sp.ecology.diet)],
-        ["Habitat", label(S.habitat, sp.ecology.habitat)],
-        ["Trophic level", label(S.trophicLevel, sp.ecology.trophicLevel)],
-        ["Lifestyle", label(S.lifestyle, sp.ecology.lifestyle)],
-        ["Activity (breeding)", label(S.activity, sp.ecology.activityBreeding)],
-        ["Activity (non-breeding)", label(S.activity, sp.ecology.activityNonbreeding)],
-      ]}
-    />
-    <Facts
-      title="Size"
-      facts={[
-        ["Mass", sp.morphology.massG && `${sp.morphology.massG} g`],
-        ["Length", sp.morphology.lengthCm && `${sp.morphology.lengthCm} cm`],
-        ["Wingspan", sp.morphology.wingspanCm && `${sp.morphology.wingspanCm} cm`],
-        ["Wing", sp.morphology.wingMm && `${sp.morphology.wingMm} mm`],
-        ["Hand-wing index", sp.morphology.handWingIndex],
-      ]}
-    />
-    <Facts
-      title="Population"
-      facts={[
-        ["Generation length", sp.population.generationYears && `${sp.population.generationYears} years`],
-        ["Share of global range in India", pct(sp.population.shareGlobalRange)],
-        ["1% threshold", sp.population.pct1Threshold],
-        ["Subspecies in India", sp.population.nSubspeciesIndia],
-      ]}
-    />
-    <Facts
-      title="Names and IDs"
-      facts={[
-        ...otherNames.map(
-          (n) => [n.authority, `${n.enName ?? ""} (${n.sciName})`] as [string, string],
-        ),
-        ["Also known as", sp.altNames],
-        ["Parava ID", sp.id],
-        ...Object.entries(sp.xrefs).map(([k, v]) => [k, v] as [string, string]),
-      ]}
-    />
-  </div>
-
-  <section>
-    <h2>State of India's Birds</h2>
-    {
-      india && (
-        <p>
-          India: long-term trend <strong>{trend(india.longTerm)}</strong>; current trend{" "}
-          <strong>{trend(india.current)}</strong>; range {label(S.range, india.rangeStatus) ?? "—"}
-          {india.rangeKm2 !== null && ` (${india.rangeKm2.toLocaleString("en-IN")} km²)`}.
-        </p>
-      )
-    }
-    {
-      regional.length > 0 && (
-        <div class="table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Region or habitat</th>
-                <th>Priority</th>
-                <th>Long-term trend</th>
-                <th>Current trend</th>
-                <th>Range (km²)</th>
-                <th>Grids</th>
-              </tr>
-            </thead>
-            <tbody>
-              {regional.map((a) => (
-                <tr>
-                  <td>{a.scopeName ?? a.scope}</td>
-                  <td>{label(S.priority, a.priority)}</td>
-                  <td>{trend(a.longTerm)}</td>
-                  <td>{trend(a.current)}</td>
-                  <td>{a.rangeKm2?.toLocaleString("en-IN")}</td>
-                  <td>{a.nGrids}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )
-    }
-  </section>
-
-  <section>
-    <h2>Links</h2>
-    <ul>
-      {
-        sp.xrefs.ebird && (
-          <li>
-            <a href={`https://ebird.org/species/${sp.xrefs.ebird}`}>eBird</a>
-          </li>
-        )
-      }
-      {
-        sp.xrefs.avibase && (
-          <li>
-            <a href={`https://avibase.bsc-eoc.org/species.jsp?avibaseid=${sp.xrefs.avibase.replace("avibase-", "")}`}>
-              Avibase
-            </a>
-          </li>
-        )
-      }
-    </ul>
-  </section>
-
-  <p class="muted">Sources: {sp.releases.join(", ")}.</p>
+      <div class="species-layout__side">
+        {
+          parts.map((part) => (
+            <section class="species-story theme-light" aria-labelledby={`story-${part.id}`}>
+              <h2 id={`story-${part.id}`}>{part.title}</h2>
+              <dl>
+                {part.rows.map(([k, v, italic]) => (
+                  <div>
+                    <dt>{k}</dt>
+                    <dd>
+                      {k === LOCAL ? (
+                        <SpeciesLocalNames names={localNames} />
+                      ) : italic ? (
+                        <em>{v}</em>
+                      ) : (
+                        v
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {SHOW_PATH && part.id === "who" && (
+                <div class="species-story__extra">
+                  {path && (
+                    <SpeciesPath
+                      client:visible
+                      code={path.code}
+                      name={sp.enName}
+                      hasLine={path.path}
+                    />
+                  )}
+                  {noPath && (
+                    <p class="species-path-reason muted">
+                      <strong>No migration path:</strong> {noPath}
+                    </p>
+                  )}
+                </div>
+              )}
+            </section>
+          ))
+        }
+        {SHOW_GLANCE && <SpeciesGlance sp={sp} />}
+        {SHOW_LAST_SEEN && <SpeciesLastSeen slug={Astro.props.summary.slug} />}
+      </div>
+    </div>
+    <SpeciesWhereWhen
+      client:visible
+      code={code}
+      name={sp.enName}
+      taxonId={sp.id}
+      status={sp.migratoryStatus}
+      loaded={ww !== null}
+      years={ww?.years ?? null}
+      total={ww?.species[code] ?? 0}
+      sensitive={sensitiveSpecies().get(code)?.rules}
+      rangeEntry={ranges?.[code] ?? null}
+      rangesLoaded={ranges !== null}
+      states={indiaStates()}
+      arrivals={arrivalsOf(ebdBundle(code)?.features)}
+      places={birdPlaces(code, sp.id)}
+    >
+      {SHOW_FIND_ME && <SpeciesFindMe sp={sp} />}
+    </SpeciesWhereWhen>
+  </SpeciesEbd>
+  {SHOW_CREDITS && (
+    <footer class="species-credits">
+      <SpeciesCredits photo={sp.photo} calls={sp.calls ?? []} />
+      <p class="species-credits__data muted">
+        Body size and way of life: <a href="https://doi.org/10.1111/ele.13898">AVONET</a>, Tobias et al.
+        2022, <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a> · Sightings:
+        eBird Basic Dataset, Cornell Lab of Ornithology · Population: State of India's Birds 2023
+      </p>
+    </footer>
+  )}
 </Base>

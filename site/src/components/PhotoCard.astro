@@ -1,0 +1,84 @@
+---
+/**
+ * A bird card in the landing page's style (NearYou.astro): a white chamfered frame, a square
+ * photo, then a small uppercase tag, the name and a short line. The whole card is one link.
+ * Used for group cards on /species/ and species cards on each group's page. The photo's
+ * credit and licence are in its tooltip, as on the landing page's cards.
+ */
+import type { SpeciesSummary } from "@parava/shared";
+import { photoCredit, photoUrl, speciesPhoto } from "../lib/data";
+import type { FilterFacts } from "../lib/species-filter";
+
+interface Props {
+  href: string;
+  title: string;
+  /** Small uppercase line above the title: a count, a status. */
+  tag?: string | null;
+  /** Line under the title. */
+  foot?: string;
+  /** Show the foot line in italics (scientific names). */
+  footItalic?: boolean;
+  /** A badge on the photo, e.g. "Endemic". */
+  badge?: string;
+  /** A number shown in a curved notch cut into the card's top-right corner. */
+  count?: number;
+  /** What the count counts, shown small under it, e.g. "species". */
+  countLabel?: string;
+  /** The species whose photo the card shows. */
+  photoOf: SpeciesSummary | undefined;
+  lazy?: boolean;
+  /** Facts a page's filter reads from the card (data-facts). */
+  facts?: FilterFacts;
+}
+
+const {
+  href,
+  title,
+  tag,
+  foot,
+  footItalic = false,
+  badge,
+  count,
+  countLabel,
+  photoOf,
+  lazy = true,
+  facts,
+} = Astro.props;
+const photo = photoOf ? speciesPhoto(photoOf.slug) : null;
+---
+
+<li class="bird-card" data-facts={facts && JSON.stringify(facts)}>
+  <a class="bird-card__frame" href={href}>
+    <span class="bird-card__photo">
+      {
+        photo && photoOf ? (
+          <img
+            src={photoUrl(photo.sm.src)}
+            width={photo.sm.width}
+            height={photo.sm.height}
+            alt=""
+            title={photoCredit(photoOf.enName, photo)}
+            loading={lazy ? "lazy" : "eager"}
+            decoding="async"
+          />
+        ) : (
+          <span class="bird-card__nophoto">No photo yet</span>
+        )
+      }
+      {badge && <span class="bird-card__badge">{badge}</span>}
+    </span>
+    {
+      count !== undefined && (
+        <span class="bird-card__count">
+          <strong>{count}</strong>
+          {countLabel && <span>{countLabel}</span>}
+        </span>
+      )
+    }
+    <span class="bird-card__caption">
+      {tag && <span class="bird-card__tag">{tag}</span>}
+      <span class="bird-card__name">{title}</span>
+      {foot && <span class:list={["bird-card__foot", { "is-italic": footItalic }]}>{foot}</span>}
+    </span>
+  </a>
+</li>

@@ -1,0 +1,213 @@
+---
+/**
+ * "Is it near you?" on the species page. A button opens a small dialog that explains why the
+ * page wants the visitor's location; if they agree, the browser finds the nearest district
+ * (/near/places.json), and the species' recent-sightings file (recent/species/{code}.json)
+ * says whether it was reported in that state lately. The location never leaves the browser, and only the state code is
+ * remembered (the same key as the home page's "Near you this week"), so a later visit checks
+ * again without asking. When it was reported and has a migration route, a link opens the
+ * Migration map on that state with this bird selected.
+ */
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { nearStates } from "../lib/near-data";
+
+interface Props {
+  slug: string;
+  name: string;
+}
+
+const { slug, name } = Astro.props;
+const base = (import.meta.env.PUBLIC_DATA_URL || "/data").replace(/\/$/, "");
+const states = nearStates();
+const hasRoute = existsSync(join(process.cwd(), "public", "data", "routes", `${slug}.json`));
+---
+
+<section
+  class="facts species-near"
+  aria-labelledby="species-near-title"
+  data-species-near
+  data-slug={slug}
+  data-name={name}
+  data-base={base}
+  data-route={hasRoute ? "1" : undefined}
+  data-states={JSON.stringify(states)}
+>
+  <h2 id="species-near-title">Is it near you yet?</h2>
+  <p class="species-near__status" data-near-status role="status">
+    Check whether the {name} has been reported in your state recently.
+  </p>
+  <a class="species-near__link" data-near-link hidden href="/migration/">
+    See it on the migration map →
+  </a>
+  <button type="button" class="cbtn cbtn--outline species-near__check" data-near-open>
+    Check near me
+  </button>
+
+  <dialog class="species-near__dialog" data-near-dialog aria-labelledby="species-near-ask">
+    <form method="dialog">
+      <h3 id="species-near-ask">Use your location?</h3>
+      <p>
+        Parava uses your location once, in this browser, to find your state. It is not sent
+        anywhere or stored; only the state is remembered on this device.
+      </p>
+      <div class="species-near__actions">
+        <button type="submit" value="cancel" class="cbtn cbtn--outline">Not now</button>
+        <button type="submit" value="allow" class="cbtn cbtn--primary">Allow location</button>
+      </div>
+    </form>
+  </dialog>
+</section>
+
+<script>
+  import { daysAgo, type RecentFile, stateOf } from "@parava/shared";
+  import { type DistrictPoint, nearestState } from "../lib/near";
+
+  const KEY = "parava:near-state";
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-species-near]")) {
+    const { slug = "", name = "", base = "/data" } = root.dataset;
+    const hasRoute = root.dataset.route === "1";
+    const states = JSON.parse(root.dataset.states ?? "[]") as { code: string; name: string }[];
+    const status = root.querySelector<HTMLElement>("[data-near-status]")!;
+    const link = root.querySelector<HTMLAnchorElement>("[data-near-link]")!;
+    const open = root.querySelector<HTMLButtonElement>("[data-near-open]")!;
+    const dialog = root.querySelector<HTMLDialogElement>("[data-near-dialog]")!;
+    const stateName = (code: string) => states.find((s) => s.code === code)?.name ?? code;
+
+    async function check(code: string) {
+      link.hidden = true;
+      if (!states.some((s) => s.code === code)) {
+        status.textContent = "There are no recent sightings for your state yet.";
+        return;
+      }
+      status.textContent = `Checking ${stateName(code)}…`;
+      try {
+        const where = stateName(code);
+        const res = await fetch(`${base}/recent/species/${slug}.json`);
+        // No file: the species wasn't reported anywhere in India in the window
+        if (res.status === 404) {
+          status.textContent = `Not reported in ${where} in the last 30 days.`;
+          return;
+        }
+        if (!res.ok) throw new Error(String(res.status));
+        const file = (await res.json()) as RecentFile;
+        const rows = file.rows.filter(([, i]) => {
+          const d = file.locs[i]?.[4];
+          return d !== undefined && stateOf(d) === code;
+        });
+        if (!rows.length) {
+          status.textContent = `Not reported in ${where} in the last ${file.back} days.`;
+          return;
+        }
+        const now = new Date();
+        const districts = new Set(rows.map(([, i]) => file.locs[i]?.[4]).filter(Boolean));
+        const latest = Math.min(...rows.map(([, , at]) => daysAgo(at, now)));
+        const when = latest <= 0 ? "today" : latest === 1 ? "yesterday" : `${latest} days ago`;
+        status.textContent =
+          `Yes: the ${name} was reported in ${where}, in ${districts.size} ` +
+          `district${districts.size === 1 ? "" : "s"} in the last ${file.back} days. ` +
+          `Latest report ${when}.`;
+        if (hasRoute) {
+          link.href = `/migration/?state=${code}&species=${slug}`;
+          link.hidden = false;
+        }
+      } catch {
+        status.textContent = "Couldn't load the sightings for your state. Try again.";
+      }
+    }
+
+    function locate() {
+      if (!("geolocation" in navigator)) {
+        status.textContent = "Location isn't available in this browser.";
+        return;
+      }
+      status.textContent = "Finding your state…";
+      navigator.geolocation.getCurrentPosition(
+        async ({ coords }) => {
+          try {
+            const points = (await (await fetch("/near/places.json")).json()) as DistrictPoint[];
+            const code = nearestState(points, coords.latitude, coords.longitude);
+            if (!code) throw new Error("no state");
+            try {
+              localStorage.setItem(KEY, code);
+            } catch {}
+            await check(code);
+          } catch {
+            status.textContent = "Couldn't find your state.";
+          }
+        },
+        () => {
+          status.textContent = "Location permission was not given.";
+        },
+        { maximumAge: 600_000, timeout: 10_000 },
+      );
+    }
+
+    open.addEventListener("click", () => dialog.showModal());
+    dialog.addEventListener("close", () => {
+      if (dialog.returnValue === "allow") locate();
+    });
+
+    // A state chosen before (here or on the home page): check it straight away
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(KEY);
+    } catch {}
+    if (saved) {
+      open.textContent = "Check again with my location";
+      check(saved);
+    }
+  }
+</script>
+
+<style>
+  .species-near {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-3);
+  }
+  .species-near > :not(.species-near__check, dialog) {
+    grid-column: 1;
+  }
+  .species-near__check {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+  .species-near h2 {
+    text-align: left;
+    margin-bottom: var(--space-1);
+  }
+  .species-near__status {
+    margin: 0;
+  }
+  .species-near__link {
+    display: inline-block;
+    margin-top: var(--space-1);
+    font-weight: 600;
+  }
+  .species-near__link[hidden] {
+    display: none;
+  }
+  .species-near__dialog {
+    max-width: 26rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    background: var(--color-background);
+    color: var(--color-text);
+    padding: var(--space-4);
+  }
+  .species-near__dialog::backdrop {
+    background: color-mix(in srgb, var(--color-shadow) 50%, transparent);
+  }
+  .species-near__dialog h3 {
+    margin: 0 0 var(--space-2);
+  }
+  .species-near__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+  }
+</style>

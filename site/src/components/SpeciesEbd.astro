@@ -1,0 +1,983 @@
+---
+/**
+ * The eBird feature sections on the species page, from the species' published bundle
+ * (public/data/ebd/species/{slug}.json): "Arrival and departure" (phenology), "Is arrival
+ * shifting?" (arrival_shift), "Where in India, state by state" (state_species), "Two homes"
+ * (range_season), "This year vs normal" (year_vs_normal), "Best districts and months"
+ * (district_month) and "Big gatherings" (gathering). A section shows only when its feature has a
+ * result (status ok or limited); limited adds a note. The rest can be listed at the end with why (SHOW_MISSING).
+ * The page is a row of tabs: the bird itself (slot "bird"), "Where and when in India" (the
+ * default slot), then these sections in groups. On a laptop each fills the screen.
+ */
+import {
+  type ArrivalShiftRegion,
+  type ArrivalShiftResult,
+  type DmSpeciesResult,
+  type GatheringResult,
+  hasResult,
+  type PhenologyRegion,
+  type PhenologyResult,
+  pct,
+  type RangeSeasonResult,
+  STATE_OCCURRENCES,
+  type StateOccurrence,
+  type StateSpeciesResult,
+  YVN_INDIA,
+  type YvnResult,
+} from "@parava/shared";
+import TwoHomesMaps from "../islands/TwoHomesMaps.svelte";
+import YearVsNormal from "../islands/YearVsNormal.svelte";
+import { districtNames, ebdBundle, ebdDistricts, indiaStates } from "../lib/data";
+import { missingSections, stampWords } from "../lib/ebd-words";
+import { monthRuns } from "../lib/migration";
+import { weekDates } from "../lib/weeks";
+import Facts, { type Fact } from "./Facts.astro";
+
+interface Props {
+  slug: string;
+  name: string;
+}
+
+const { slug, name } = Astro.props;
+const bundle = ebdBundle(slug);
+
+/** A feature's result and whether it is limited; null when there is nothing to show. */
+function feature<T>(key: string): { result: T; limited: boolean } | null {
+  const f = bundle?.features[key];
+  if (!f || !hasResult(f.status) || !f.result) return null;
+  return { result: f.result as T, limited: f.status === "limited" };
+}
+const phenology = feature<PhenologyResult>("phenology");
+const shift = feature<ArrivalShiftResult>("arrival_shift");
+const states = feature<StateSpeciesResult>("state_species");
+const homes = feature<RangeSeasonResult>("range_season");
+const thisYear = feature<YvnResult>("year_vs_normal");
+const flocks = feature<GatheringResult>("gathering");
+const calendar = feature<DmSpeciesResult>("district_month");
+// "Not shown for this bird" (the sections it lacks, and why) is hidden for now
+const SHOW_MISSING: boolean = false;
+// The eBird release line at the foot is hidden with the page's credits (SHOW_CREDITS in
+// pages/species/[slug].astro)
+const SHOW_STAMP: boolean = false;
+// The "Winter and summer" tab is hidden: the Migration page shows a bird's two grounds and route
+// (lib/homes.ts)
+const SHOW_HOMES: boolean = false;
+// The "Big gatherings" tab is hidden: the user found the page did not need it
+const SHOW_FLOCKS: boolean = false;
+// The "This year" tab (this year vs normal) is hidden: too specialist for this page
+const SHOW_YEAR: boolean = false;
+// The Arrival tab is hidden: its dates are beside the dial in "Where and when"
+// (islands/SpeciesWhen.svelte)
+const SHOW_ARRIVAL: boolean = false;
+// The "States and districts" tab is hidden: "Where and when" has its own places panel
+// (islands/SpeciesPlaces.svelte)
+const SHOW_PLACES: boolean = false;
+const missing = SHOW_MISSING && bundle ? missingSections(bundle) : [];
+
+const stateName = new Map(indiaStates().map((s) => [s.code, s.name]));
+/** "Kerala", or "9–12°N" for a latitude band. */
+function place(scope: string): string {
+  const band = /^lat-(\d+)-(\d+)$/.exec(scope);
+  return band ? `${Number(band[1])}–${Number(band[2])}°N` : (stateName.get(scope) ?? scope);
+}
+const byPlace = (a: { scope: string }, b: { scope: string }) =>
+  place(a.scope).localeCompare(place(b.scope), "en", { numeric: true });
+
+/** States in the open table; latitude bands folded away, or open when there are no states. */
+function groups<T extends { scope: string; kind: string }>(regions: T[]) {
+  const pick = (kind: string) => regions.filter((r) => r.kind === kind).sort(byPlace);
+  const inStates = pick("state");
+  return [
+    { head: "State", rows: inStates, open: true },
+    { head: "Latitude", rows: pick("band"), open: inStates.length === 0 },
+  ].filter((g) => g.rows.length > 0);
+}
+
+const spread = (days: number | null) => (days === null ? "" : ` (± ${Math.round(days)} days)`);
+
+const india = phenology?.result.regions.find((r) => r.kind === "national");
+const notes = (r: PhenologyRegion) =>
+  [
+    r.flags.includes("year_round_base") && r.arriveWeek !== null && "some stay all year",
+    r.status === "limited" && "limited data",
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(Math.round(n))}`;
+const DIRECTION: Record<ArrivalShiftRegion["direction"], string> = {
+  earlier: "Earlier",
+  later: "Later",
+  no_clear_change: "No clear change",
+};
+// The headline counts only regions with enough years, main season
+const firm = shift?.result.regions.filter((r) => r.status === "ok" && r.season === "main") ?? [];
+const firmStates = firm.filter((r) => r.kind === "state");
+const judged = firmStates.length ? firmStates : firm;
+const count = (d: ArrivalShiftRegion["direction"]) =>
+  judged.filter((r) => r.direction === d).length;
+const unit = `${firmStates.length ? "state" : "latitude band"}${judged.length === 1 ? "" : "s"}`;
+
+const WORD: Record<StateOccurrence, string> = {
+  regular: "Regular (most years)",
+  irregular: "Irregular (some years)",
+  vagrant: "Vagrant (a rare stray)",
+  historical: "Historical (not recently)",
+  uncertain: "Uncertain (too few outings)",
+};
+const stateRows = (states?.result.states ?? [])
+  .map((s) => ({ ...s, scope: s.state }))
+  .sort(byPlace);
+const stateFacts: Fact[] = STATE_OCCURRENCES.map((o) => [
+  WORD[o],
+  stateRows
+    .filter((s) => s.occurrence === o)
+    .map((s) => place(s.state) + (s.limited && o !== "uncertain" ? "*" : ""))
+    .join(", "),
+]);
+
+/** How alike the winter and summer ranges are, in words. */
+function alike(r: RangeSeasonResult): string {
+  if (r.distinct) return "mostly different parts of India";
+  return r.overlap < 0.8 ? "partly the same places" : "largely the same places";
+}
+const winterLat = homes?.result.winter.lat ?? null;
+const summerLat = homes?.result.summer.lat ?? null;
+const northward = winterLat !== null && summerLat !== null ? summerLat - winterLat : 0;
+
+const yvnIndia = thisYear?.result.regions.find((r) => r.scope === YVN_INDIA);
+const yvnStates = (thisYear?.result.regions ?? [])
+  .filter((r) => r.scope !== YVN_INDIA)
+  .sort(byPlace)
+  .map((r) => ({ code: r.scope, name: place(r.scope) }));
+
+/** "Mysuru, Karnataka" for a district code. */
+function district(scope: string): string {
+  const state = place(scope.split("-").slice(0, 2).join("-"));
+  const d = districtNames().get(scope);
+  return d ? `${d}, ${state}` : state;
+}
+/** Best months as runs: [11, 12, 1] → "Nov–Jan". */
+const bestMonths = (best: number[]) =>
+  monthRuns(Array.from({ length: 12 }, (_, i) => best.includes(i + 1)));
+/** Districts shown before "more". */
+const TOP_DISTRICTS = 8;
+const withPage = new Set(ebdDistricts().map((d) => d.code));
+const topDistricts = calendar?.result.districts ?? [];
+const districtParts = [
+  { rows: topDistricts.slice(0, TOP_DISTRICTS), more: false },
+  { rows: topDistricts.slice(TOP_DISTRICTS), more: true },
+].filter((p) => p.rows.length > 0);
+const birds = (n: number) => n.toLocaleString("en-IN");
+
+/** The tabs this bird has; the first two are the slots. */
+const tabs = [
+  { id: "bird", title: "Meet the bird", on: true },
+  { id: "map", title: "Where and when", on: true },
+  { id: "arrival", title: "Arrival", on: SHOW_ARRIVAL && (phenology || shift) },
+  {
+    id: "places",
+    title: "States and districts",
+    on: SHOW_PLACES && (states || topDistricts.length > 0),
+  },
+  { id: "homes", title: "Winter and summer", on: SHOW_HOMES && homes },
+  { id: "year", title: "This year", on: SHOW_YEAR && thisYear && yvnIndia },
+  { id: "flocks", title: "Big gatherings", on: SHOW_FLOCKS && flocks },
+].filter((t) => t.on);
+---
+
+<div class="ebd" data-records>
+  <div class="ebd__screen">
+    <div class="ebd__bar">
+      {Astro.slots.has("back") && (
+        <div class="ebd__back">
+          <slot name="back" />
+        </div>
+      )}
+      <h1 data-ebd-name><span>{name}</span></h1>
+      <div class="ebd__tabs" role="tablist" aria-label={`About the ${name}`} data-tabs>
+        {tabs.map((t, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`records-tab-${t.id}`}
+            aria-controls={`records-${t.id}`}
+            aria-selected={i === 0 ? "true" : "false"}
+            tabindex={i === 0 ? 0 : -1}
+          >
+            {t.title}
+          </button>
+        ))}
+      </div>
+    </div>
+    <div class="ebd__panel" id="records-bird" data-panel>
+      <slot name="bird" />
+    </div>
+    <div class="ebd__panel" id="records-map" data-panel>
+      <slot />
+    </div>
+    {tabs.some((t) => t.id === "arrival") && (
+      <div class="ebd__panel" id="records-arrival" data-panel>
+        {phenology && (
+          <section class="ebd__box" aria-labelledby="phenology-title">
+            <h2 id="phenology-title">Arrival and departure</h2>
+            {phenology.limited && (
+              <p class="ebd__note">
+                <strong>Limited data:</strong> there are enough sightings for states or wider areas, but
+                not for most districts.
+              </p>
+            )}
+            {india && (
+              <p>
+                {india.arriveWeek !== null && india.departWeek !== null ? (
+                  <>
+                    Across India, the {name} usually arrives around <strong>{weekDates(india.arriveWeek)}</strong>,
+                    peaks around {weekDates(india.peakWeek)} and leaves around{" "}
+                    <strong>{weekDates(india.departWeek)}</strong>.
+                    {india.second &&
+                      ` It has a second season, from ${weekDates(india.second.arriveWeek)} to ${weekDates(india.second.departWeek)}.`}
+                  </>
+                ) : (
+                  `Across India, the ${name} is reported all year, with no clear arrival or departure.`
+                )}
+              </p>
+            )}
+            {groups(phenology.result.regions).map((g) => (
+              <details open={g.open}>
+                <summary>By {g.head.toLowerCase()}</summary>
+                <div class="table-scroll">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">{g.head}</th>
+                        <th scope="col">Arrives</th>
+                        <th scope="col">Peaks</th>
+                        <th scope="col">Leaves</th>
+                        <th scope="col">Confidence</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {g.rows.map((r) => (
+                        <tr>
+                          <th scope="row">{place(r.scope)}</th>
+                          {r.arriveWeek !== null && r.departWeek !== null ? (
+                            <>
+                              <td>
+                                {weekDates(r.arriveWeek)}{spread(r.arriveSdDays)}
+                                {r.second && <div>then {weekDates(r.second.arriveWeek)}</div>}
+                              </td>
+                              <td>
+                                {weekDates(r.peakWeek)}
+                                {r.second && <div>then {weekDates(r.second.peakWeek)}</div>}
+                              </td>
+                              <td>
+                                {weekDates(r.departWeek)}{spread(r.departSdDays)}
+                                {r.second && <div>then {weekDates(r.second.departWeek)}</div>}
+                              </td>
+                            </>
+                          ) : (
+                            <td colspan="3">Reported all year, no clear arrival or departure</td>
+                          )}
+                          <td>
+                            {r.confidence}
+                            {notes(r) && <div class="muted">{notes(r)}</div>}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            ))}
+            <p class="ebd__source muted">
+              Arrival and departure are the first and last weeks when the share of eBird outings
+              reporting it is at least half its seasonal peak. ± is the usual difference from year to
+              year. eBird Basic Dataset, {phenology.result.years.join("–")}, Cornell Lab of Ornithology.
+            </p>
+          </section>
+        )}
+        {shift && (
+          <section class="ebd__box" aria-labelledby="shift-title">
+            <h2 id="shift-title">Is arrival shifting?</h2>
+            {shift.limited && (
+              <p class="ebd__note">
+                <strong>Limited data:</strong> no region has enough years yet for a firm answer, so read
+                these trends with care.
+              </p>
+            )}
+            {judged.length > 0 && (
+              <p>
+                Of {judged.length} {unit} with enough years to tell: arriving earlier in{" "}
+                <strong>{count("earlier")}</strong>, later in <strong>{count("later")}</strong>, no clear
+                change in <strong>{count("no_clear_change")}</strong>.
+              </p>
+            )}
+            {groups(shift.result.regions).map((g) => (
+              <details open={g.open}>
+                <summary>By {g.head.toLowerCase()}</summary>
+                <div class="table-scroll">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">{g.head}</th>
+                        <th scope="col">Arrival</th>
+                        <th scope="col">Days per decade</th>
+                        <th scope="col">Likely range</th>
+                        <th scope="col">Years measured</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {g.rows.map((r) => (
+                        <tr>
+                          <th scope="row">
+                            {place(r.scope)}{r.season === "second" && " (second season)"}
+                          </th>
+                          <td>{DIRECTION[r.direction]}</td>
+                          <td>{signed(r.daysPerDecade)}</td>
+                          <td>{signed(r.daysPerDecadeLo)} to {signed(r.daysPerDecadeHi)}</td>
+                          <td>
+                            {r.nYears} ({r.yearFrom}–{r.yearTo})
+                            {r.status === "limited" && <div class="muted">limited data</div>}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            ))}
+            <p class="ebd__source muted">
+              Minus means earlier, plus means later. The likely range is the 95% interval; when it
+              includes zero, there is no clear change. eBird Basic Dataset,{" "}
+              {shift.result.years.join("–")}, Cornell Lab of Ornithology.
+            </p>
+          </section>
+        )}
+      </div>
+    )}
+    {tabs.some((t) => t.id === "places") && (
+      <div class="ebd__panel" id="records-places" data-panel>
+        {states && (
+          <section class="ebd__box" aria-labelledby="states-title">
+            <h2 id="states-title">Where in India, state by state</h2>
+            {states.limited && (
+              <p class="ebd__note">
+                <strong>Limited data:</strong> too few outings in some states to be sure.
+              </p>
+            )}
+            <Facts facts={stateFacts} />
+            {stateRows.some((s) => s.limited && s.occurrence !== "uncertain") && (
+              <p class="ebd__source muted">* Few outings in this state, so less certain.</p>
+            )}
+            <details open>
+              <summary>The numbers</summary>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">State</th>
+                      <th scope="col">Years recorded</th>
+                      <th scope="col">Share of outings</th>
+                      <th scope="col">Reports since 2000</th>
+                      <th scope="col">Last year</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {stateRows.map((s) => (
+                      <tr>
+                        <th scope="row">{place(s.state)}</th>
+                        <td>{s.yearsRecorded} of {s.yearsJudged}</td>
+                        <td>{s.freq === null ? "–" : pct(s.freq)}</td>
+                        <td>{s.nRecords.toLocaleString("en-IN")}</td>
+                        <td>{s.lastYear}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+            <p class="ebd__source muted">
+              Judged over {states.result.window.from}–{states.result.window.to}, in years with enough
+              outings. eBird Basic Dataset, Cornell Lab of Ornithology.
+            </p>
+          </section>
+        )}
+        {calendar && topDistricts.length > 0 && (
+          <section class="ebd__box" aria-labelledby="districts-title">
+            <h2 id="districts-title">Best districts and months</h2>
+            {calendar.limited && (
+              <p class="ebd__note">
+                <strong>Limited data:</strong> few outings in these districts, so treat the order and
+                the months as a rough guide.
+              </p>
+            )}
+            <p>
+              The {name} is reported regularly in <strong>{calendar.result.nDistricts}</strong>{" "}
+              {calendar.result.nDistricts === 1 ? "district" : "districts"}. These are the ones where
+              an outing is most likely to find it.
+            </p>
+            {districtParts.map((part) => {
+              const Wrap = part.more ? "details" : "div";
+              return (
+                <Wrap>
+                  {part.more && <summary>Show {part.rows.length} more</summary>}
+                  <div class="table-scroll">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">District</th>
+                          <th scope="col">Best months</th>
+                          <th scope="col">Outings finding it then</th>
+                          <th scope="col">Here as</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {part.rows.map((d) => (
+                          <tr>
+                            <th scope="row">
+                              {withPage.has(d.code) ? (
+                                <a href={`/districts/${d.code}/`}>{district(d.code)}</a>
+                              ) : (
+                                district(d.code)
+                              )}
+                            </th>
+                            <td>{bestMonths(d.best) || "Not clear"}</td>
+                            <td>
+                              {pct(d.peak)}
+                              {d.limited && <div class="muted">limited data</div>}
+                            </td>
+                            <td>{d.local === "resident" ? "Resident" : "Visitor"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Wrap>
+              );
+            })}
+            <p class="ebd__source muted">
+              The percentage is for the single best month.
+              {calendar.result.hiddenMonths.length > 0 &&
+                ` eBird hides this bird in ${bestMonths(calendar.result.hiddenMonths)}, so those months are left out.`}{" "}
+              eBird Basic Dataset, {calendar.result.years.join("–")}, Cornell Lab of Ornithology.
+            </p>
+          </section>
+        )}
+      </div>
+    )}
+    {tabs.some((t) => t.id === "homes") && (
+      <div class="ebd__panel" id="records-homes" data-panel>
+        {homes && (
+          <section class="ebd__box" aria-labelledby="homes-title">
+            <h2 id="homes-title">Two homes: winter and summer</h2>
+            {homes.limited && (
+              <p class="ebd__note">
+                <strong>Limited data:</strong> too few sightings to compare small areas, so the overlap
+                is worked out by district.
+              </p>
+            )}
+            {homes.result.flags.includes("resident-shift") && (
+              <p class="ebd__note">
+                <strong>Resident, but it shifts:</strong> this bird isn't listed as a migrant, yet where
+                it is reported changes clearly between winter and summer.
+              </p>
+            )}
+            <p>
+              In winter and summer, the {name} is found in <strong>{alike(homes.result)}</strong>. Its
+              two ranges overlap by about <strong>{pct(homes.result.overlap)}</strong>: 0% would mean
+              completely separate places, 100% the same places. It is on{" "}
+              {pct(homes.result.winter.freq)} of outings in winter and {pct(homes.result.summer.freq)}{" "}
+              in summer.
+              {Math.abs(northward) >= 1 &&
+                ` Its summer sightings centre further ${northward > 0 ? "north" : "south"}, around ${Math.round(summerLat ?? 0)}°N against ${Math.round(winterLat ?? 0)}°N in winter.`}
+            </p>
+            <TwoHomesMaps client:visible slug={slug} name={name} />
+            <p class="ebd__source muted">
+              Squares are about 25 km across. The overlap allows for the differences chance alone makes
+              between years. eBird Basic Dataset, {homes.result.years.join("–")}, Cornell Lab of
+              Ornithology.
+            </p>
+          </section>
+        )}
+      </div>
+    )}
+    {tabs.some((t) => t.id === "year") && (
+      <div class="ebd__panel" id="records-year" data-panel>
+        {thisYear && yvnIndia && (
+          <section class="ebd__box" aria-labelledby="year-title">
+            <h2 id="year-title">This year vs normal</h2>
+            {thisYear.limited && (
+              <p class="ebd__note">
+                <strong>Limited data:</strong> enough to compare India as a whole, but not single states.
+              </p>
+            )}
+            <YearVsNormal
+              client:visible
+              slug={slug}
+              name={name}
+              year={thisYear.result.year}
+              normalYears={thisYear.result.normalYears}
+              india={yvnIndia}
+              states={yvnStates}
+            />
+            <p class="ebd__source muted">
+              The share of outings reporting it each week, up to{" "}
+              {weekDates(thisYear.result.throughWeek)}. The normal range leaves out the highest and
+              lowest tenth of past years. A week is marked only when the difference is too big to be
+              chance. eBird Basic Dataset, Cornell Lab of Ornithology.
+            </p>
+          </section>
+        )}
+      </div>
+    )}
+    {tabs.some((t) => t.id === "flocks") && (
+      <div class="ebd__panel" id="records-flocks" data-panel>
+        {flocks && (
+          <section class="ebd__box" aria-labelledby="flocks-title">
+            <h2 id="flocks-title">Big gatherings</h2>
+            {flocks.limited && (
+              <p class="ebd__note">
+                <strong>Limited data:</strong> no district has had big flocks in more than one year yet.
+              </p>
+            )}
+            {flocks.result.weeks.length > 0 && (
+              <p>
+                Big flocks are most often reported around{" "}
+                {flocks.result.weeks.map((w, i) => (
+                  <>
+                    {i > 0 && (i === flocks.result.weeks.length - 1 ? " and " : ", ")}
+                    <strong>{weekDates(w.week48)}</strong>
+                  </>
+                ))}
+                {", busiest week first."}
+              </p>
+            )}
+            <div class="ebd__cols">
+              {flocks.result.places.length > 0 && (
+                <div>
+                  <h3>Where flocks return</h3>
+                  <div class="table-scroll">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">District</th>
+                          <th scope="col">Usual week</th>
+                          <th scope="col">Years with a big flock</th>
+                          <th scope="col">Largest count</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {flocks.result.places.map((p) => (
+                          <tr>
+                            <th scope="row">{district(p.scope)}</th>
+                            <td>{weekDates(p.week48)}</td>
+                            <td>{p.years} (last in {p.lastYear})</td>
+                            <td>{birds(p.maxCount)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+              {flocks.result.largest.length > 0 && (
+                <div>
+                  <h3>Largest counts</h3>
+                  <div class="table-scroll">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Birds</th>
+                          <th scope="col">District</th>
+                          <th scope="col">When</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {flocks.result.largest.map((c) => (
+                          <tr>
+                            <th scope="row">{birds(c.count)}</th>
+                            <td>{district(c.scope)}</td>
+                            <td>{weekDates(c.week48)} {c.year}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+            <p class="ebd__source muted">
+              {flocks.result.bigFlock !== null &&
+                `A big flock here means ${birds(flocks.result.bigFlock)} birds or more. `}
+              Counts are birdwatchers' own, and large ones are often estimates. At most one count per
+              district and year is listed. eBird Basic Dataset, since 2000, Cornell Lab of Ornithology.
+            </p>
+          </section>
+        )}
+      </div>
+    )}
+  </div>
+  {(missing.length > 0 || SHOW_STAMP) && (
+  <div class="ebd__notes" data-records-notes>
+    {missing.length > 0 && (
+      <details class="ebd__box ebd__missing">
+        <summary>Not shown for this bird</summary>
+        {missing.map((m) => (
+          <p>
+            {m.title && <strong>{m.title}:</strong>} {m.why}
+          </p>
+        ))}
+      </details>
+    )}
+    {SHOW_STAMP && bundle && <p class="ebd__stamp muted">eBird Basic Dataset: {stampWords(bundle.stamp)}.</p>}
+  </div>
+  )}
+</div>
+
+<script>
+  // The bird's name stays centred unless it would run into the back button beside it (on a
+  // laptop, where the button shares the name's line); then it starts just after the button.
+  for (const h1 of document.querySelectorAll<HTMLElement>("[data-ebd-name]")) {
+    const back = h1.previousElementSibling as HTMLElement | null;
+    const text = h1.querySelector("span");
+    if (!back?.classList.contains("ebd__back") || !text) continue;
+    const fit = () => {
+      h1.classList.remove("is-crowded");
+      if (getComputedStyle(back).position !== "absolute") return;
+      const button = back.getBoundingClientRect();
+      if (text.getBoundingClientRect().left < button.right + 12) {
+        h1.style.setProperty("--back-w", `${button.width}px`);
+        h1.classList.add("is-crowded");
+      }
+    };
+    new ResizeObserver(fit).observe(h1);
+    document.fonts?.ready.then(fit);
+  }
+
+  // One group at a time. Without JavaScript there are no tabs and every group shows.
+  for (const root of document.querySelectorAll<HTMLElement>("[data-records]")) {
+    const list = root.querySelector<HTMLElement>("[data-tabs]");
+    if (!list) continue;
+    const tabs = [...list.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+    const panels = [...root.querySelectorAll<HTMLElement>("[data-panel]")];
+    const notes = root.querySelector<HTMLElement>("[data-records-notes]");
+    const show = (tab: HTMLButtonElement) => {
+      for (const t of tabs) {
+        t.setAttribute("aria-selected", String(t === tab));
+        t.tabIndex = t === tab ? 0 : -1;
+      }
+      for (const p of panels) p.hidden = p.id !== tab.getAttribute("aria-controls");
+      // Notes on the records, not on the bird itself
+      if (notes) notes.hidden = tab === tabs[0];
+    };
+    for (const p of panels) {
+      p.setAttribute("role", "tabpanel");
+      p.setAttribute("aria-labelledby", p.id.replace("records-", "records-tab-"));
+    }
+    for (const [i, t] of tabs.entries()) {
+      t.addEventListener("click", () => show(t));
+      t.addEventListener("keydown", (e) => {
+        const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        const next = tabs[(to + tabs.length) % tabs.length];
+        if (!next) return;
+        show(next);
+        next.focus();
+      });
+    }
+    // A link can open a tab by its name: #when (from the Migration page's bird card) opens
+    // "Where and when" and scrolls to it
+    const fromHash = { when: "map" }[location.hash.slice(1)];
+    const start = tabs.find((t) => t.id === `records-tab-${fromHash}`);
+    if (start) {
+      show(start);
+      requestAnimationFrame(() => root.scrollIntoView({ block: "start" }));
+    } else if (tabs[0]) show(tabs[0]);
+    // On a phone the long tables start folded, under the sentence that sums them up
+    if (matchMedia("(max-width: 47.99rem)").matches) {
+      for (const d of root.querySelectorAll<HTMLDetailsElement>("[data-panel] .ebd__box > details")) {
+        d.open = false;
+      }
+    }
+    root.toggleAttribute("data-ready", true);
+  }
+</script>
+
+<style>
+  .ebd,
+  .ebd__screen,
+  .ebd__panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .ebd,
+  .ebd__screen {
+    gap: var(--space-3);
+  }
+  .ebd__panel[hidden],
+  .ebd__notes[hidden] {
+    display: none;
+  }
+  .ebd__notes {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .ebd__bar {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1) var(--space-4);
+    min-width: 0;
+  }
+  /* The back button: on its own line above the name on small screens; on a laptop at the left
+     end of the name's line, and the name keeps clear of it */
+  .ebd__back {
+    flex-basis: 100%;
+  }
+  @media (min-width: 64rem) {
+    .ebd__back {
+      position: absolute;
+      inset-block: 0;
+      left: 0;
+      display: flex;
+      align-items: center;
+    }
+    /* The name stays centred; only when it would run into the button (a long name, set by the
+       script below) does it start just after the button instead */
+    .ebd__back + h1.is-crowded {
+      padding-left: calc(var(--back-w, 6rem) + var(--space-3));
+      text-align: left;
+    }
+  }
+  /* The tabs' shared columns (--species-split, global.css), so the name is centred over the
+     photo or the map and the switch over the right-hand side */
+  @media (min-width: 64rem) {
+    .ebd__bar {
+      display: grid;
+      grid-template-columns: var(--species-split);
+    }
+    .ebd__tabs {
+      justify-self: center;
+    }
+  }
+  .ebd__bar h1 {
+    margin: 0;
+    padding-bottom: var(--space-1);
+    font-size: clamp(1.625rem, 1.3rem + 1vw, 2.25rem);
+    line-height: 1.15;
+  }
+  /* Phones and tablets: the back icon and the name share one line (the name centred, with
+     room for the icon kept on both sides) pinned under the site header, and everything from
+     the photo down scrolls under it. Its background runs to the screen's edges (border-image
+     paints past the box without clipping the floating tabs inside it). The tabs float at the
+     bottom of the screen in a frosted-glass pill. */
+  @media (max-width: 59.99rem) {
+    /* The same gap under the site header as on /species/ and the group pages: only the bar's own
+       padding, none from the page */
+    :global(.site-main.site-main:has(.species-layout)) {
+      padding-top: 0;
+    }
+    .ebd {
+      padding-bottom: 5.5rem; /* so the floating tabs never cover the end of the page */
+    }
+    .ebd__bar {
+      position: sticky;
+      top: var(--header-h);
+      z-index: 5;
+      display: grid;
+      grid-template-columns: 2rem minmax(0, 1fr) 2rem;
+      align-items: center;
+      gap: var(--space-2);
+      padding-block: var(--space-2);
+      border-image: linear-gradient(var(--color-background), var(--color-background)) fill 0 / / 0 100vw;
+    }
+    .ebd__back {
+      grid-area: 1 / 1;
+      flex-basis: auto;
+    }
+    .ebd__bar h1 {
+      grid-area: 1 / 2;
+      padding-bottom: 0;
+      font-size: 1.375rem; /* as on the group pages */
+      line-height: 1.1;
+      text-align: center;
+    }
+    /* The back button: 2rem, as on the group pages */
+    .ebd__back :global(.back-btn) {
+      width: 2rem;
+      height: 2rem;
+      min-height: 2rem;
+    }
+    .ebd__back :global(.back-btn svg) {
+      width: 16px;
+      height: 16px;
+    }
+    .ebd__bar .ebd__tabs {
+      /* the extra class beats the pill's own rule further down */
+      /* Pinned to both sides and sized to its tabs: left: 50% alone would cap it at half the
+         screen, which hid the second tab */
+      position: fixed;
+      inset-inline: var(--space-3);
+      bottom: max(var(--space-3), env(safe-area-inset-bottom));
+      z-index: 6;
+      width: fit-content;
+      max-width: none;
+      margin-inline: auto;
+      border-color: rgb(255 255 255 / 0.14);
+      background: color-mix(in srgb, var(--color-background) 55%, transparent);
+      -webkit-backdrop-filter: blur(18px) saturate(1.4);
+      backdrop-filter: blur(18px) saturate(1.4);
+      box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+    }
+    .ebd__bar .ebd__tabs button {
+      padding-inline: var(--space-3);
+      font-size: 0.9375rem;
+    }
+  }
+  .ebd__cols {
+    display: grid;
+    gap: 0 var(--space-4);
+  }
+  /* Until the script has run, only the first tab; without scripts, everything and no tabs */
+  @media (scripting: enabled) {
+    .ebd:not([data-ready]) :is(.ebd__panel:not(#records-bird), .ebd__notes) {
+      display: none;
+    }
+  }
+  @media (scripting: none) {
+    .ebd__tabs {
+      display: none;
+    }
+  }
+  /* One pill holding the tabs, the open one filled yellow, so it reads as a switch */
+  .ebd__tabs {
+    display: flex;
+    gap: var(--space-1);
+    min-width: 0;
+    max-width: 100%;
+    padding: 0.25rem;
+    border: 1.5px solid var(--color-border-strong);
+    border-radius: 999px;
+    background: var(--black);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ebd__tabs button {
+    flex: none;
+    min-height: 2.5rem;
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+  /* Pointed at, only the text turns yellow; the yellow fill is for the open tab */
+  .ebd__tabs button:hover:not([aria-selected="true"]) {
+    color: var(--color-accent);
+  }
+  .ebd__tabs button[aria-selected="true"] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+  .ebd__tabs button:focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: -4px;
+  }
+  .ebd__tabs button[aria-selected="true"]:focus-visible {
+    outline-color: var(--color-on-accent);
+  }
+  .ebd__missing[open] summary {
+    margin-bottom: var(--space-2);
+  }
+  .ebd__box {
+    min-width: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    padding: var(--space-3);
+  }
+  .ebd__box h2 {
+    margin: 0 0 var(--space-2);
+    font-size: 1.25rem;
+  }
+  .ebd__box h3 {
+    margin: var(--space-3) 0 var(--space-2);
+    font-size: 1.05rem;
+  }
+  .ebd__box p {
+    margin: 0 0 var(--space-2);
+    max-width: 70ch;
+  }
+  .ebd__box details {
+    margin-bottom: var(--space-2);
+  }
+  .ebd__box summary {
+    cursor: pointer;
+  }
+  .ebd__box .ebd__note {
+    font-size: 0.9rem;
+  }
+  .ebd__box .ebd__source {
+    margin: var(--space-2) 0 0;
+    font-size: 0.8rem;
+  }
+  .ebd__stamp {
+    margin: 0;
+    font-size: 0.8rem;
+  }
+  /* Inside the box the list is a plain block, not a box of its own */
+  .ebd__box :global(.facts) {
+    border: 0;
+    padding: 0;
+    background: none;
+    margin-bottom: var(--space-2);
+  }
+  /* On a laptop each tab fills the screen under the bar; what doesn't fit scrolls in its box */
+  @media (min-width: 64rem) and (min-height: 34rem) {
+    /* The tabs go under a long name; the panel takes the height left either way */
+    .ebd__screen {
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - var(--header-h) - 2 * var(--space-3));
+    }
+    .ebd__panel {
+      flex: 1;
+      min-height: 0;
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .ebd__panel:has(> .ebd__box + .ebd__box) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ebd__panel > .ebd__box {
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-brand) transparent;
+    }
+    .ebd__panel > .ebd__box > :global(*) {
+      flex-shrink: 0;
+    }
+    .ebd__cols {
+      flex: 1 0 auto;
+      grid-template-columns: repeat(auto-fit, minmax(28rem, 1fr));
+    }
+    .ebd__cols > div {
+      display: flex;
+      flex-direction: column;
+    }
+    .ebd__cols .table-scroll {
+      flex: 1 0 auto;
+      display: grid;
+      max-height: 34rem;
+    }
+  }
+</style>
