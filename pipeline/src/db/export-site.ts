@@ -14,13 +14,18 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import type {
   Assessment,
+  LocalName,
   Lookups,
+  SpeciesCall,
   SpeciesDetail,
   SpeciesName,
   SpeciesPhoto,
   SpeciesSummary,
 } from "@parava/shared";
-import { copyPhotos, readPhotos } from "../media/export.ts";
+import { copyEbd } from "../features/publish.ts";
+import { copyPhotos, readCalls, readPhotos } from "../media/export.ts";
+import { copyPaths } from "../paths/publish.ts";
+import { copyRanges, copyWhereWhen } from "../wherewhen/publish.ts";
 import { Db, type Row } from "./duck.ts";
 import { buildPlaces, readLatestRecent, readPlacesInput, writePlaces } from "./export-places.ts";
 import { type Windows, writeRoutes } from "./export-routes.ts";
@@ -46,6 +51,7 @@ export async function exportSite(
   db: Db,
   outDir: string,
   photos: Map<string, SpeciesPhoto> = new Map(),
+  calls: Map<string, SpeciesCall[]> = new Map(),
 ): Promise<number> {
   // One query per table; joined in memory. Cheap at ~1,400 species.
   const species = await db.rows(`
@@ -82,6 +88,10 @@ export async function exportSite(
     await db.rows(`SELECT a.*, s.name_en AS scope_name FROM current_assessment a
                    LEFT JOIN scope s USING (scope_code)
                    ORDER BY a.scope_code <> 'IN', a.scope_code LIKE 'hab:%', s.name_en`),
+  );
+  const localNames = byTaxon(
+    await db.rows(`SELECT taxon_id, lang, name, is_preferred, reviewed FROM taxon_local_name
+                   ORDER BY taxon_id, lang, is_preferred DESC, name`),
   );
   const releases = (await db.rows("SELECT release_id FROM current_release ORDER BY 1")).map((r) =>
     String(r.release_id),
@@ -140,6 +150,9 @@ export async function exportSite(
         migratoryParts: (parts.get(id) ?? []).map((r) => String(r.part)),
         endemicity: str(st.endemicity),
         endemicRegions: (regions.get(id) ?? []).map((r) => String(r.region)),
+        endemicSubcontinent: bool(st.endemic_subcontinent),
+        endemicHimalaya: bool(st.endemic_himalaya),
+        islandOnly: bool(st.island_only),
         vagrant: bool(st.vagrant),
         historical: bool(st.historical),
       },
@@ -188,6 +201,15 @@ export async function exportSite(
         }),
       ),
       photo: photos.get(id) ?? null,
+      calls: calls.get(id) ?? [],
+      localNames: (localNames.get(id) ?? []).map(
+        (n): LocalName => ({
+          lang: String(n.lang),
+          name: String(n.name),
+          preferred: Boolean(n.is_preferred),
+          reviewed: Boolean(n.reviewed),
+        }),
+      ),
       releases,
     };
 
@@ -231,11 +253,15 @@ if (import.meta.main) {
   const content = await Db.open(dbFile(paths, "content"), { readOnly: true });
   try {
     const photos = await readPhotos(content, paths);
-    const n = await exportSite(db, outDir, photos);
-    console.log(`Exported ${n} species to ${outDir}`);
+    const calls = await readCalls(content);
+    const n = await exportSite(db, outDir, photos, calls);
+    console.log(
+      `Exported ${n} species to ${outDir}, ${calls.size} with recordings (bun run audio:fetch for the rest)`,
+    );
 
     const recent = readLatestRecent(paths);
-    const out = buildPlaces(await readPlacesInput(db, derived, recent));
+    const placesInput = await readPlacesInput(db, derived, recent);
+    const out = buildPlaces(placesInput);
     const warnings = writePlaces(out, outDir, publicDir, await speciesNames(db));
     // After writePlaces, which clears publicDir
     const copied = copyPhotos(photos.values(), paths, publicDir);
@@ -245,6 +271,22 @@ if (import.meta.main) {
     );
     const nRoutes = await writeRoutes(db, derived, publicDir, routeWindows());
     console.log(`Exported ${nRoutes} migration routes (bun run routes:build for more)`);
+    const nPaths = copyPaths(paths, publicDir);
+    console.log(`Exported ${nPaths} eBird Status & Trends paths (bun run paths:build for more)`);
+    const nWw = copyWhereWhen(paths, publicDir);
+    console.log(
+      nWw
+        ? `Exported where-and-when files for ${nWw - 1} birds`
+        : "No where-and-when files yet: load the eBird Basic Dataset and run wherewhen:build",
+    );
+    const nRanges = copyRanges(paths, publicDir);
+    console.log(`Exported ${nRanges} eBird Status & Trends ranges (bun run ranges:build for more)`);
+    const nEbd = copyEbd(paths, publicDir);
+    console.log(
+      nEbd
+        ? `Exported ${nEbd} eBird species bundles (the release ebd:publish made live)`
+        : "No eBird species bundles yet: bun run ebd:refresh, then ebd:publish",
+    );
     const nRecent = out.recentByState.reduce((t, f) => t + f.rows.length, 0);
     console.log(
       `Exported ${out.index.states.length} states, ${out.index.districts.length} districts, ` +

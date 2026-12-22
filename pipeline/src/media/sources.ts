@@ -20,6 +20,7 @@ const GAP_MS: Record<string, number> = {
   "thumb.wikimedia.org": 300,
   "upload.wikimedia.org": 1000,
   "api.inaturalist.org": 1100,
+  "xeno-canto.org": 1000,
 };
 const DEFAULT_GAP_MS = 200;
 const TIMEOUT_MS = 60_000;
