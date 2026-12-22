@@ -20,6 +20,7 @@
  * browser). The Kerala cards are built at build time; other states load /near/{state}.json. The
  * choice is remembered in localStorage. Photo credits are in each image's tooltip.
  */
+import ChamferButton from "./ChamferButton.astro";
 import { nearFile, nearStates } from "../lib/near-data";
 import type { NearCard } from "../lib/near";
 
@@ -148,6 +149,11 @@ const credit = ([, name, , , , c, licence]: NearCard) => (c ? `${name}: ${c}${li
     <span class="near__progress-bar" aria-hidden="true"><span class="near__progress-fill" data-near-fill></span></span>
     <span class="near__progress-text" data-near-pos>{`1 / ${file?.total ?? birds.length}`}</span>
   </div>
+
+  {/* Residents too, for one district: its own page, picked on a map. */}
+  <p class="near__districts">
+    <ChamferButton variant="outline" href="/districts/">See all the birds in your district</ChamferButton>
+  </p>
 </section>
 
 <script>
@@ -574,6 +580,11 @@ const credit = ([, name, , , , c, licence]: NearCard) => (c ? `${name}: ${c}${li
     --frame-edge: var(--white);
     --frame-fill: var(--color-background);
     --details-h: 5.5rem; /* the centre card's details area: fixed, so the centre container never resizes */
+  }
+
+  .near__districts {
+    margin: var(--space-4) 0 0;
+    text-align: center;
   }
 
   /* Heading, with the place picker beside it (below it on narrow screens). */
