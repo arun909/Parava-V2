@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /wireframe/
+
+Sitemap: https://parava.live/sitemap-index.xml

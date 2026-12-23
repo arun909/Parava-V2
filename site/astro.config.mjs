@@ -1,10 +1,13 @@
+import sitemap from "@astrojs/sitemap";
 import svelte from "@astrojs/svelte";
 import { defineConfig, fontProviders } from "astro/config";
 
 // Static output for Cloudflare Pages; Svelte is used only for islands.
 export default defineConfig({
+  site: "https://parava.live",
   output: "static",
-  integrations: [svelte()],
+  // The sitemap leaves out the design pages under /wireframe/, which are not deployed.
+  integrations: [svelte(), sitemap({ filter: (page) => !page.includes("/wireframe/") })],
   // Fonts (docs/Parava — Typography.md), self-hosted at build time; nothing is fetched
   // from a font CDN at runtime. Anek is a static cut made by fonts/cut-anek.py.
   fonts: [
