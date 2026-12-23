@@ -190,27 +190,86 @@ a {
   height: 100%;
   margin-inline: auto;
 }
+/* Logo (components/Logo.astro). The P is the logo green (public/brand/), a shade deeper.
+   Light pages: ink name, small eye. Dark (.theme-dark, the hero page): cream eye ring and name. */
+:root {
+  --logo-p: #17633e; /* logo #1f7a4d, deepened */
+  --logo-name: #0e1b16;
+  --logo-ring: none;
+}
+:root:has(.hero),
+.theme-dark {
+  --logo-p: #2e9467; /* logo #3fae7a, deepened */
+  --logo-name: #f4efe3;
+  --logo-ring: #f4efe3;
+}
+.logo {
+  display: block;
+  height: 100%;
+  width: auto;
+  overflow: visible;
+}
+.logo__p {
+  fill: var(--logo-p);
+}
+.logo__wing {
+  fill: #ff9933;
+}
+.logo__ring {
+  fill: var(--logo-ring);
+}
+.logo__eye {
+  fill: #0e1b16;
+}
+.logo__name g {
+  stroke: var(--logo-name);
+}
+.logo__v {
+  fill: var(--logo-name);
+}
+.logo__eye--dark,
+:root:has(.hero) .logo__eye--light,
+.theme-dark .logo__eye--light {
+  display: none;
+}
+:root:has(.hero) .logo__eye--dark,
+.theme-dark .logo__eye--dark {
+  display: inline;
+}
+
 .site-header__brand {
-  font-family: var(--font-display);
-  font-weight: 650;
-  font-size: 1.5rem;
-  line-height: 1;
-  color: var(--color-brand);
+  display: flex;
+  align-items: center;
+  height: 2.25rem;
   text-decoration: none;
 }
-/* On a dark header the wordmark is white, as on the home page */
-.site-header.theme-dark .site-header__brand,
-.theme-dark .site-header .site-header__brand {
-  color: var(--white);
+.site-header__logo--mark {
+  display: none;
 }
-/* Phones and tablets: the wordmark is just a bold "P" */
+/* Phones and tablets: just the bird-P mark */
 @media (max-width: 59.99rem) {
-  .site-header__brand.site-header__brand {
-    font-weight: 800;
-    font-size: 1.75rem;
+  .site-header__brand {
+    height: 2rem;
   }
-  .site-header__brand-rest {
+  .site-header__logo--full {
     display: none;
+  }
+  /* The P sits in a round badge: a soft green tint and hairline ring */
+  .site-header__logo--mark {
+    display: block;
+    box-sizing: border-box;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0.28rem 0.3rem 0.28rem 0.38rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--logo-p) 10%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--logo-p) 30%, transparent);
+    overflow: hidden;
+  }
+  :root:has(.hero) .site-header__logo--mark,
+  .theme-dark .site-header__logo--mark {
+    background: var(--logo-name);
+    box-shadow: none;
   }
 }
 /* Nav starts right after the wordmark. On very narrow phones it can't fit, so it
@@ -245,7 +304,7 @@ a {
 /* Phones: smaller wordmark, links and search button */
 @media (max-width: 35.99rem) {
   .site-header__brand {
-    font-size: 1.2rem;
+    height: 1.75rem;
   }
   /* The links sit centred between the wordmark and search (auto margins drop to 0 if they overflow) */
   .site-nav__list {
@@ -978,14 +1037,10 @@ body:has(.hero) .site-nav__list a {
   max-width: 24rem;
 }
 .site-footer__wordmark {
-  font-family: var(--font-display);
-  font-weight: 650;
-  font-size: 2.25rem;
-  line-height: 1;
+  display: block;
+  width: fit-content;
+  height: 3.25rem;
   text-decoration: none;
-}
-.site-footer a.site-footer__wordmark {
-  color: var(--color-text);
 }
 .site-footer__nav {
   display: grid;
@@ -1033,7 +1088,7 @@ body:has(.hero) .site-nav__list a {
     margin-bottom: var(--space-2);
   }
   .site-footer__wordmark {
-    font-size: 1.75rem;
+    height: 2.75rem;
   }
   .site-footer__links li + li {
     margin-top: var(--space-1);

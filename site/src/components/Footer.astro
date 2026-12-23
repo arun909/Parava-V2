@@ -1,9 +1,10 @@
 ---
 /**
- * Site footer: the wordmark and a one-line description, and the site's sections.
+ * Site footer: the logo and a one-line description, and the site's sections.
  */
 import { primaryNav, socials } from "../lib/nav";
 import CoffeeButton from "./CoffeeButton.astro";
+import Logo from "./Logo.astro";
 
 const aboutLinks = [
   { href: "/about/#method", label: "How it works" },
@@ -16,7 +17,7 @@ const aboutLinks = [
 <footer class="site-footer theme-dark">
   <div class="container site-footer__inner">
     <div class="site-footer__brand">
-      <a class="site-footer__wordmark" href="/">Parava</a>
+      <a class="site-footer__wordmark" href="/" aria-label="Parava home"><Logo name /></a>
       <p>A free, non-commercial guide to India's birds, built by birders.</p>
     </div>
 

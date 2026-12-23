@@ -1,5 +1,6 @@
 ---
 import { isActive, primaryNav } from "../lib/nav";
+import Logo from "./Logo.astro";
 import Search from "./Search.astro";
 
 interface Props {
@@ -15,7 +16,10 @@ const { pathname } = Astro.url;
 
 <header class:list={["site-header", { "theme-dark": dark }]}>
   <div class="site-header__inner">
-    <a class="site-header__brand" href="/" aria-label="Parava">P<span class="site-header__brand-rest">arava</span></a>
+    <a class="site-header__brand" href="/" aria-label="Parava home">
+      <Logo name class="site-header__logo site-header__logo--full" />
+      <Logo class="site-header__logo site-header__logo--mark" />
+    </a>
     <nav class="site-nav" aria-label="Primary">
       <ul class="site-nav__list">
         {

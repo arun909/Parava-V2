@@ -1,0 +1,44 @@
+---
+/**
+ * The Parava logo (site/public/brand/parava-name-*.svg): the bird-P mark, with the "parava" name when `name` is set.
+ * Drawn inline so it takes its colours from the theme (global.css, --logo-*): the P in the
+ * logo's green a shade deeper, the name in ink on light and cream on dark.
+ * The name sits on the P's baseline, so the P reads as a capital and "arava" as lowercase.
+ */
+interface Props {
+  /** Show the "parava" name beside the mark. */
+  name?: boolean;
+  class?: string;
+}
+
+const { name = false, class: className } = Astro.props;
+const viewBox = name ? "50 14 594 186" : "40 4 154 204";
+---
+
+<svg class:list={["logo", className]} viewBox={viewBox} aria-hidden="true" focusable="false">
+  <circle class="logo__ring" cx="112" cy="66" r="31" />
+  <path
+    class="logo__p"
+    fill-rule="evenodd"
+    d="M52 16H112A50 50 0 0 1 112 116H86V196H52Z M82 66a30 30 0 1 0 60 0a30 30 0 1 0 -60 0Z"
+  />
+  <path class="logo__wing" d="M153 37.4Q172 54 182 77Q164 89 143 105.2A50 50 0 0 0 153 37.4Z" />
+  <circle class="logo__eye logo__eye--light" cx="115" cy="66" r="10" />
+  <circle class="logo__eye logo__eye--dark" cx="117" cy="66" r="14" />
+  {
+    name && (
+      <g class="logo__name" transform="translate(-50 80)">
+        <g fill="none" stroke-width="22">
+          <circle cx="240" cy="66" r="39" />
+          <path d="M279 16V116" />
+          <path d="M317 16V116M317 68C317 40 336 27 366 27" />
+          <circle cx="422" cy="66" r="39" />
+          <path d="M461 16V116" />
+          <circle cx="634" cy="66" r="39" />
+          <path d="M673 16V116" />
+        </g>
+        <path class="logo__v" d="M481 16H506L530 80L554 16H579L542 116H518Z" />
+      </g>
+    )
+  }
+</svg>
