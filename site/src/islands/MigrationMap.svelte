@@ -64,6 +64,7 @@ import {
 import ArrivingNear from "./ArrivingNear.svelte";
 import GlassSelect from "./GlassSelect.svelte";
 import KindIcon from "./KindIcon.svelte";
+import Loader from "./Loader.svelte";
 
 setWorkerUrl(workerUrl);
 
@@ -1530,7 +1531,7 @@ onMount(() => {
             {/if}
           </ul>
           {#if homesState === "loading"}
-            <p class="mm-count-note" role="status">Loading its grounds…</p>
+            <p class="mm-count-note" role="status"><Loader size="sm" label="Loading its grounds…" /></p>
           {:else if homesState === "error"}
             <p class="mm-count-note">Couldn't load its grounds. Try again later.</p>
           {/if}

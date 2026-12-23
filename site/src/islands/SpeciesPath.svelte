@@ -22,6 +22,7 @@ import {
   seasonRows,
   setPathData,
 } from "../lib/path-map";
+import Loader from "./Loader.svelte";
 
 let { code, name, hasLine }: { code: string; name: string; hasLine: boolean } = $props();
 
@@ -119,7 +120,7 @@ const hasRange = (season: string) => file?.ranges.some((r) => r.season === seaso
   <div class="sp-body">
     <div class="sp-map">
       {#if status === "loading"}
-        <p class="sp-msg" role="status">Loading the path…</p>
+        <p class="sp-msg" role="status"><Loader label="Loading the path…" /></p>
       {:else if status === "error"}
         <p class="sp-msg">Couldn't load the path. Try again later.</p>
       {:else if status === "nomap"}

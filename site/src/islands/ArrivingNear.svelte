@@ -24,6 +24,7 @@ import type { DistrictPoint } from "../lib/near";
 import { MONTHS, weekDates } from "../lib/weeks";
 import GlassSelect from "./GlassSelect.svelte";
 import KindIcon from "./KindIcon.svelte";
+import Loader from "./Loader.svelte";
 
 const uid = $props.id();
 
@@ -245,7 +246,7 @@ const dayMonth = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.sli
       <p>Turn on your location to see which visiting birds usually reach your district about now.</p>
     {/if}
     <p class="an-status" role="status">
-      {status === "locating" ? "Allow location if your browser asks." : status === "loading" ? "Loading birds…" : problem}
+      {#if status === "loading"}<Loader size="sm" label="Loading birds…" />{:else}{status === "locating" ? "Allow location if your browser asks." : problem}{/if}
     </p>
     <div class="an-place">
       <button

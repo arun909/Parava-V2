@@ -18,6 +18,7 @@ import {
   filterBirds,
 } from "../lib/district-birds";
 import { loadCalendar, loadCards } from "../lib/ebd-client";
+import Loader from "./Loader.svelte";
 
 const {
   code,
@@ -156,7 +157,7 @@ $effect(() => {
           <strong>{found.length.toLocaleString("en-IN")}</strong>
           {found.length === 1 ? "bird" : "birds"}
         {:else if status === "loading"}
-          Loading…
+          <Loader size="sm" label="Loading…" />
         {/if}
       </p>
     </div>

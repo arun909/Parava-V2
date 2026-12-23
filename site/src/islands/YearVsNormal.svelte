@@ -8,6 +8,7 @@
 import { pct, YVN_INDIA, type YvnLabel, type YvnRegion, type YvnResult } from "@parava/shared";
 import { loadEbd } from "../lib/ebd-client";
 import { MONTHS, weekDates, weekRuns } from "../lib/weeks";
+import Loader from "./Loader.svelte";
 
 let {
   slug,
@@ -178,7 +179,7 @@ const fmt = (n: number) => n.toLocaleString("en-IN");
     </div>
   </details>
 {:else}
-  <p role="status">{failed ? "Couldn't load this state. Try again later." : "Loading…"}</p>
+  <p role="status">{#if failed}Couldn't load this state. Try again later.{:else}<Loader label="Loading…" />{/if}</p>
 {/if}
 
 <style>

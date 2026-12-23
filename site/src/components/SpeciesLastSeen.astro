@@ -9,6 +9,7 @@
  * not yet accepted are marked unconfirmed. A button opens the bird's eBird map, which has every
  * report, not just the last 30 days.
  */
+import Loader from "../islands/Loader.svelte";
 import ChamferButton from "./ChamferButton.astro";
 
 interface Props {
@@ -28,7 +29,7 @@ const base = (import.meta.env.PUBLIC_DATA_URL || "/data").replace(/\/$/, "");
   data-base={base}
 >
   <h2 id="last-seen-title">Last seen</h2>
-  <p class="last-seen__head" data-head>Loading recent sightings…</p>
+  <p class="last-seen__head" data-head role="status"><Loader size="sm" label="Loading recent sightings…" /></p>
   <ol class="last-seen__list" data-list hidden></ol>
   <p class="last-seen__credit muted" data-credit hidden></p>
   <div class="last-seen__more">

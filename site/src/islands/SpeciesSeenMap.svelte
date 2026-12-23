@@ -12,6 +12,7 @@ import { onMount } from "svelte";
 import { BASEMAP_STYLE, MAP_OPTIONS, tuneBasemap } from "../lib/basemap";
 import { addBorders, BORDERS_ATTRIBUTION } from "../lib/borders";
 import { INDIA_BOUNDS } from "../lib/ww-map";
+import Loader from "./Loader.svelte";
 
 let {
   code,
@@ -199,7 +200,7 @@ const count = $derived(recent?.rows.length ?? 0);
     {#if status === "nomap"}
       This browser can't draw the map (it needs WebGL).
     {:else if status === "loading"}
-      Loading recent sightings…
+      <Loader size="sm" label="Loading recent sightings…" />
     {:else if status === "error"}
       Couldn't reach eBird. Try again later.
     {:else if count}

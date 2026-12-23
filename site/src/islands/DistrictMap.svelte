@@ -24,6 +24,7 @@ import { addGreenery } from "../lib/greenery";
 import { loadIndiaRings, lockToIndia } from "../lib/india-only";
 import { INDIA_BOUNDS } from "../lib/ww-map";
 import DistrictBirds from "./DistrictBirds.svelte";
+import Loader from "./Loader.svelte";
 
 let shapes = $state.raw<DistrictShape[]>([]);
 let picked = $state.raw<DistrictShape | null>(null);
@@ -328,11 +329,13 @@ onMount(() => {
     <div class="dm-map" class:dm-map--on={mapState === "ok"} bind:this={container} role="region" aria-label="Map of India's districts"></div>
     {#if mapState !== "ok"}
       <p class="dm-msg" role="status">
-        {mapState === "loading"
-          ? "Loading the map…"
-          : mapState === "nomap"
+        {#if mapState === "loading"}
+          <Loader label="Loading the map…" />
+        {:else}
+          {mapState === "nomap"
             ? "This browser can't draw the map (it needs WebGL). Choose your state and district instead."
             : "Couldn't load the map. Choose your state and district instead."}
+        {/if}
       </p>
     {/if}
   </div>

@@ -76,6 +76,7 @@ import {
   sharesIn,
   squaresIn,
 } from "../lib/ww-place";
+import Loader from "./Loader.svelte";
 import SpeciesPlaces from "./SpeciesPlaces.svelte";
 import SpeciesSeenMap from "./SpeciesSeenMap.svelte";
 import SpeciesWhen from "./SpeciesWhen.svelte";
@@ -512,7 +513,7 @@ const rangeOnMap = $derived(
           {:else if status_ === "error" || mapState === "error"}
             <p class="ww-msg">Couldn't load the map data. Try again later.</p>
           {:else}
-            <p class="ww-msg" role="status">Loading the map…</p>
+            <p class="ww-msg" role="status"><Loader label="Loading the map…" /></p>
           {/if}
         </div>
         {#if hasSightings && whereWhy}

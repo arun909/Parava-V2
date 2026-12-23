@@ -32,6 +32,7 @@ import {
   setWwData,
   type Theme,
 } from "../lib/ww-map";
+import Loader from "./Loader.svelte";
 
 let { slug, name }: { slug: string; name: string } = $props();
 
@@ -140,7 +141,7 @@ onMount(() => {
         {:else if mapState === "error"}
           <p>Couldn't load the map data. Try again later.</p>
         {:else}
-          <p role="status">Loading the map…</p>
+          <p role="status"><Loader label="Loading the map…" /></p>
         {/if}
       </div>
     </figure>
