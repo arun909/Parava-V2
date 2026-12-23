@@ -23,7 +23,7 @@ export function isActive(href: string, pathname: string): boolean {
 }
 
 /** The team's email, shown in "Connect with us". */
-export const contactEmail = "parvalive@gmail.com";
+export const contactEmail = "liveparava@gmail.com";
 
 /**
  * Ways to reach Parava ("Connect with us"), on the About page and in the footer. Add more here as they open.
@@ -41,7 +41,8 @@ export const socials = [
   {
     name: "Email",
     handle: contactEmail,
-    href: `mailto:${contactEmail}`,
+    // Opens Gmail compose in a new tab: mailto: relies on a desktop mail app, which many visitors lack or have broken.
+    href: `https://mail.google.com/mail/?view=cm&fs=1&to=${contactEmail}`,
     icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
     colours: ["#4285f4", "#34a853", "#fbbc04", "#ea4335"],
   },

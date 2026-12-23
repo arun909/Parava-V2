@@ -3,7 +3,7 @@
  * About Parava: what it is, how the answers are made, where the data comes from, how to bird
  * kindly, and the photo credits (the licences require them; the footer links to each part by id).
  *
- * Dark, like the landing page. Each section is a numbered stop; the hero's buttons jump to them.
+ * Dark, like the landing page. Each section is a stop; the hero's buttons jump to them.
  * (A dashed "flight path" with a bird flying down it on scroll was tried and removed.)
  *
  * Only describe what the site does today. Counts are read at build time.
@@ -11,51 +11,17 @@
 import Base from "../layouts/Base.astro";
 import { heroStory } from "../lib/hero-story-data";
 import { sightingsUpdated } from "../lib/near-data";
-import { sensitiveSpecies } from "../lib/data";
 import { socials } from "../lib/nav";
 import CoffeeButton from "../components/CoffeeButton.astro";
 
 const { credits } = heroStory();
 const updated = sightingsUpdated();
-const nSensitive = sensitiveSpecies().size;
 
 const steps = [
   { n: "01", title: "Birders go <em>out</em>", text: "Thousands of people across India watch birds and note every species they see." },
   { n: "02", title: "They <em>share</em> lists", text: "Those lists go to eBird, where local reviewers check the unusual ones." },
   { n: "03", title: "We <em>count</em>", text: "Parava reads millions of checked records and works out where and when each bird turns up." },
   { n: "04", title: "You <em>see</em> it", text: "As plain answers: which birds are in your district, and where the migrants are now." },
-];
-
-const answers = [
-  {
-    label: "Districts",
-    href: "/districts/",
-    title: "Which birds are in my district?",
-    text: "From complete checklists only: lists where the birder noted every bird they could name. A bird's share is how many of those lists include it, month by month.",
-  },
-  {
-    label: "Migration",
-    href: "/migration/",
-    title: "Where are the migrants now?",
-    text: "Dots are the latest reports from the last 7 or 30 days, asked of eBird when you pick a bird. Routes are drawn from where the bird has been recorded through the year.",
-  },
-  {
-    label: "This week",
-    href: "/migration/",
-    title: "Who is arriving or leaving?",
-    text: "Each migrant's usual weeks of arrival and departure in India, found from many years of lists, set against today's date.",
-  },
-  {
-    label: "Species",
-    href: "/species/",
-    title: "What is this bird like?",
-    text: "Photos, calls, size, local names and where and when it is seen, gathered on one page for every bird in India.",
-  },
-];
-
-const caveats = [
-  { title: "No report is not no bird", text: "Some districts have very few birders. A bird missing there may simply not have been seen yet." },
-  { title: "Some birds are hidden", text: `${nSensitive} species at risk from trapping or disturbance are kept out of eBird's data where they are sensitive. We show none of their spots.` },
 ];
 
 const sources = [
@@ -68,7 +34,6 @@ const sources = [
   { name: "AVONET", href: "https://doi.org/10.1111/ele.13898", use: "Body size and way of life", note: "Tobias et al. 2022" },
   { name: "State of India's Birds", href: "https://stateofindiasbirds.in/", use: "Whether a bird is growing or declining", note: "SoIB 2023" },
   { name: "Survey of India", href: "https://surveyofindia.gov.in/", use: "India's borders, states and districts", note: "With Natural Earth outside India" },
-  { name: "OpenFreeMap", href: "https://openfreemap.org/", use: "Base map", note: "© OpenStreetMap contributors" },
 ];
 
 const ethics = [
@@ -79,11 +44,11 @@ const ethics = [
 ];
 
 const stops = [
-  { id: "story", n: "01", label: "Story" },
-  { id: "method", n: "02", label: "How it works" },
-  { id: "sources", n: "03", label: "Sources" },
-  { id: "ethics", n: "04", label: "Ethics" },
-  { id: "photo-credits", n: "05", label: "Credits" },
+  { id: "story", label: "Story" },
+  { id: "method", label: "How it works" },
+  { id: "sources", label: "Sources" },
+  { id: "ethics", label: "Ethics" },
+  { id: "photo-credits", label: "Credits" },
 ];
 ---
 
@@ -93,13 +58,13 @@ const stops = [
       <p class="kicker">About Parava</p>
       <h1><span>A free guide to the <em>birds of India</em>.</span> <span>Built from what birders see.</span></h1>
       <nav class="jump" aria-label="On this page">
-        {stops.map((f) => <a href={`#${f.id}`}><span>{f.n}</span>{f.label}</a>)}
+        {stops.map((f) => <a href={`#${f.id}`}>{f.label}</a>)}
       </nav>
     </header>
 
     <div>
       <section id="story" class="stop">
-        <p class="stop__n">01 · Story</p>
+        <p class="stop__n">Story</p>
         <h2>Made by <em>birders</em>, for anyone curious</h2>
         <div class="story">
           <p class="story__big">
@@ -127,7 +92,7 @@ const stops = [
       </section>
 
       <section id="method" class="stop">
-        <p class="stop__n">02 · How it works</p>
+        <p class="stop__n">How it works</p>
         <h2>From a birder's notebook to <em>your screen</em></h2>
         <ol class="steps">
           {
@@ -140,37 +105,10 @@ const stops = [
             ))
           }
         </ol>
-
-        <h3 class="sub">What each answer is made of</h3>
-        <ul class="answers">
-          {
-            answers.map((a) => (
-              <li>
-                <a href={a.href}>
-                  <span class="answers__label">{a.label}</span>
-                  <strong>{a.title}</strong>
-                  <span class="answers__text">{a.text}</span>
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-
-        <h3 class="sub">Read it like a birder</h3>
-        <ul class="caveats">
-          {
-            caveats.map((c) => (
-              <li>
-                <strong>{c.title}</strong>
-                <p>{c.text}</p>
-              </li>
-            ))
-          }
-        </ul>
       </section>
 
       <section id="sources" class="stop">
-        <p class="stop__n">03 · Sources</p>
+        <p class="stop__n">Sources</p>
         <h2>Standing on the shoulders of <em>open data</em></h2>
         <p class="stop__lede">
           Parava publishes only results worked out from these sources, never their raw records.
@@ -190,7 +128,7 @@ const stops = [
       </section>
 
       <section id="ethics" class="stop">
-        <p class="stop__n">04 · Birding ethics</p>
+        <p class="stop__n">Birding ethics</p>
         <h2>Watch birds <em>kindly</em></h2>
         <ol class="ethics">
           {
@@ -208,7 +146,7 @@ const stops = [
       </section>
 
       <section id="photo-credits" class="stop">
-        <p class="stop__n">05 · Photo credits</p>
+        <p class="stop__n">Photo credits</p>
         <h2>The <em>photographers</em> behind the home page</h2>
         <p class="stop__lede">Photos in the home page's map are cropped to fit, and some backgrounds are extended.</p>
         <details class="credits">
@@ -254,8 +192,7 @@ const stops = [
     text-wrap: balance;
   }
   .kicker,
-  .stop__n,
-  .answers__label {
+  .stop__n {
     margin: 0;
     color: var(--color-support);
     font-size: 0.8125rem;
@@ -283,30 +220,90 @@ const stops = [
   .intro h1 span {
     display: block;
   }
+  /* Birds on a wire: each section is a little bird perched on a thin line (the even ones
+     face the other way). On hover the bird hops up and turns yellow. Scrolls sideways on
+     narrow phones rather than breaking the wire. */
   .jump {
     position: relative;
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-2);
-    margin-top: var(--space-3);
+    justify-content: safe center;
+    margin-top: var(--space-4);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .jump::-webkit-scrollbar {
+    display: none;
   }
   .jump a {
-    display: inline-flex;
-    gap: 0.5rem;
-    align-items: baseline;
-    padding: 0.45rem 0.85rem;
-    border: 1px solid var(--color-border-strong);
-    color: var(--color-text);
+    --flip: 1;
+    position: relative;
+    flex: none;
+    padding: 2.5rem 1.25rem 0.25rem;
+    color: var(--color-text-muted);
     font-size: 0.875rem;
+    letter-spacing: 0.02em;
     text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.15s;
   }
-  .jump a:hover {
-    border-color: var(--color-accent);
+  .jump a:nth-child(even) {
+    --flip: -1;
   }
-  .jump span {
-    color: var(--color-support);
-    font-size: 0.75rem;
+  /* The wire, fading out at both ends */
+  .jump a::after {
+    content: "";
+    position: absolute;
+    top: 1.85rem;
+    left: 0;
+    right: 0;
+    height: 1.5px;
+    background: var(--color-border-strong);
+  }
+  .jump a:first-child::after {
+    background: linear-gradient(to right, transparent, var(--color-border-strong) 60%);
+  }
+  .jump a:last-child::after {
+    background: linear-gradient(to left, transparent, var(--color-border-strong) 60%);
+  }
+  /* The bird: a silhouette drawn as a mask, so it takes any colour */
+  .jump a::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 0.1rem;
+    left: 50%;
+    width: 1.8rem;
+    height: 1.8rem;
+    margin-left: -0.9rem;
+    background: var(--saffron);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='15.5' cy='7.5' r='3.2'/%3E%3Cpath d='M18.4 6.6l3.4 1.2-3.4 1.2z'/%3E%3Cpath d='M13 9.6c-4 0-7.4 2.5-8.4 6.4L1 19.6h5.2l2-1.4c3.1 0 6.4-1.6 7.4-5 .5-1.7-.3-3.6-2.6-3.6z'/%3E%3Cpath d='M10.2 18.3v5.7M12.8 17.9v6.1' stroke='black' stroke-width='1.3'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='15.5' cy='7.5' r='3.2'/%3E%3Cpath d='M18.4 6.6l3.4 1.2-3.4 1.2z'/%3E%3Cpath d='M13 9.6c-4 0-7.4 2.5-8.4 6.4L1 19.6h5.2l2-1.4c3.1 0 6.4-1.6 7.4-5 .5-1.7-.3-3.6-2.6-3.6z'/%3E%3Cpath d='M10.2 18.3v5.7M12.8 17.9v6.1' stroke='black' stroke-width='1.3'/%3E%3C/svg%3E") center / contain no-repeat;
+    transform: scaleX(var(--flip));
+    transition: background 0.15s, transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .jump a:hover,
+  .jump a:focus-visible {
+    color: var(--color-text);
+  }
+  .jump a:hover::before,
+  .jump a:focus-visible::before {
+    background: var(--color-accent);
+    transform: translateY(-0.4rem) scaleX(var(--flip)) rotate(-8deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .jump a::before {
+      transition: background 0.15s;
+    }
+    .jump a:hover::before,
+    .jump a:focus-visible::before {
+      transform: scaleX(var(--flip));
+    }
+  }
+  @media (max-width: 35.99rem) {
+    .jump a {
+      padding-inline: 0.75rem;
+      font-size: 0.8125rem;
+    }
   }
 
   .stop {
@@ -328,15 +325,6 @@ const stops = [
     margin: 0;
     color: var(--color-text-muted);
     line-height: 1.55;
-  }
-  .sub {
-    margin: var(--space-4) 0 0;
-    color: var(--color-text);
-    font-family: var(--font-display);
-    font-size: 1.125rem;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
   ul,
   ol {
@@ -432,59 +420,6 @@ const stops = [
   .steps p {
     margin: 0;
     color: var(--color-text-muted);
-    line-height: 1.5;
-  }
-
-  /* ---------- Answers ---------- */
-  .answers {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-    gap: 1px;
-    background: var(--color-border);
-    border: 1px solid var(--color-border);
-  }
-  .answers a {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    height: 100%;
-    padding: var(--space-4);
-    background: var(--color-background);
-    color: var(--color-text);
-    text-decoration: none;
-    transition: background 0.15s;
-  }
-  .answers a:hover {
-    background: var(--color-surface-hover);
-  }
-  .answers strong {
-    font-size: 1.125rem;
-    line-height: 1.3;
-  }
-  .answers a:hover strong {
-    color: var(--color-accent);
-  }
-  .answers__text {
-    color: var(--color-text-muted);
-    font-size: 0.9375rem;
-    line-height: 1.5;
-  }
-
-  /* ---------- Caveats ---------- */
-  .caveats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-    gap: var(--space-3);
-  }
-  .caveats li {
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-surface);
-    border-left: 3px solid var(--color-accent);
-  }
-  .caveats p {
-    margin: var(--space-1) 0 0;
-    color: var(--color-text-muted);
-    font-size: 0.9375rem;
     line-height: 1.5;
   }
 
