@@ -9,7 +9,53 @@
 #
 #   ./parava --network   also opens the site to other devices on your Wi-Fi/LAN
 #                        (phones, other laptops) at http://<this-machine's-IP>:4321
+#
+#   ./parava deploy           builds the site and deploys it and the Worker to Cloudflare
+#   ./parava deploy preview   deploys the site to a preview address only (not parava.live)
+#   ./parava deploy site      only the site;  ./parava deploy worker   only the Worker
 set -euo pipefail
+
+if [[ "${1:-}" == "deploy" ]]; then
+  cd "$(dirname "$(readlink -f "$0")")"
+  what="${2:-all}"
+  wrangler() { bunx wrangler "$@"; }
+
+  if ! wrangler whoami 2>/dev/null | grep -q "logged in"; then
+    echo "parava: not logged in to Cloudflare. Run: bunx wrangler login" >&2
+    exit 1
+  fi
+
+  if [[ "$what" == "all" || "$what" == "site" || "$what" == "preview" ]]; then
+    if [[ ! -d site/.data || ! -d site/public/data ]]; then
+      echo "parava: site data is missing (site/.data, site/public/data). Run: bun run db:export-site" >&2
+      exit 1
+    fi
+    echo "==> Building the site"
+    (cd site && bun run build)
+    # Design exploration pages are for local use only.
+    rm -rf site/dist/wireframe
+    files=$(find site/dist -type f | wc -l)
+    big=$(find site/dist -type f -size +25M | head -1)
+    if ((files > 20000)); then
+      echo "parava: $files files, over Cloudflare Pages' 20,000 limit" >&2
+      exit 1
+    fi
+    if [[ -n "$big" ]]; then
+      echo "parava: $big is over Cloudflare Pages' 25 MiB file limit" >&2
+      exit 1
+    fi
+    branch=main
+    [[ "$what" == "preview" ]] && branch=preview
+    echo "==> Deploying the site ($files files, branch $branch)"
+    wrangler pages deploy site/dist --project-name parava --branch "$branch" --commit-dirty=true
+  fi
+
+  if [[ "$what" == "all" || "$what" == "worker" ]]; then
+    echo "==> Deploying the Worker"
+    (cd worker && bunx wrangler deploy)
+  fi
+  exit 0
+fi
 
 site_args=()
 if [[ "${1:-}" == "--network" ]]; then

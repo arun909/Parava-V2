@@ -7,16 +7,15 @@
   // One trigger; the dispatcher decides which jobs are due.
   "triggers": { "crons": ["*/15 * * * *"] },
 
-  // Fill in the ids once the Cloudflare resources exist (Week 0).
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "parava",
-      "database_id": "",
-      "migrations_dir": "migrations"
-    }
-  ],
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "parava-files" }]
+  // The site (Cloudflare Pages) calls /api/... on its own domain; this route sends those
+  // requests to the Worker. Everything else on parava.live is served by Pages.
+  "routes": [{ "pattern": "parava.live/api/*", "zone_name": "parava.live" }]
+
+  // D1 (DB) and R2 (FILES) are left out until a job uses them. To add them back, create
+  // them (`wrangler d1 create parava`, `wrangler r2 bucket create parava-files`) and add:
+  //   "d1_databases": [{ "binding": "DB", "database_name": "parava", "database_id": "<id>",
+  //                      "migrations_dir": "migrations" }],
+  //   "r2_buckets": [{ "binding": "FILES", "bucket_name": "parava-files" }]
 
   // Secrets (set with `wrangler secret put`, never committed): EBIRD_API_KEY
 }
