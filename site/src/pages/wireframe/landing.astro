@@ -9,12 +9,12 @@ import { join } from "node:path";
 import LandingMock from "../../components/wireframe/LandingMock.astro";
 
 const photos: Record<string, string> = {
-  goose: "media/photo/commons-64604161/sm.jpg",
-  crane: "media/photo/commons-180200646/sm.jpg",
-  falcon: "media/photo/commons-39542400/sm.jpg",
-  pitta: "media/photo/inat-5719826/sm.jpg",
-  koel: "media/photo/commons-3745626/sm.jpg",
-  flamingo: "media/photo/commons-148118019/sm.jpg",
+  goose: "media/photo/commons-64604161/sm.webp",
+  crane: "media/photo/commons-180200646/sm.webp",
+  falcon: "media/photo/commons-39542400/sm.webp",
+  pitta: "media/photo/inat-5719826/sm.webp",
+  koel: "media/photo/commons-3745626/sm.webp",
+  flamingo: "media/photo/commons-148118019/sm.webp",
 };
 const photoCss = Object.entries(photos)
   .map(([id, src]) => `.ph-${id}{background-image:url(data:image/jpeg;base64,${readFileSync(join(process.cwd(), "public/data", src)).toString("base64")})}`)

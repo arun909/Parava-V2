@@ -10,7 +10,7 @@ import ColourMock from "../../components/wireframe/ColourMock.astro";
 import palettes from "../../lib/wireframe-colour.json";
 
 // Embed the photo so the test works even when the dev server's public cache is stale.
-const img = readFileSync(join(process.cwd(), "public/data/media/photo/commons-64604161/sm.jpg"));
+const img = readFileSync(join(process.cwd(), "public/data/media/photo/commons-64604161/sm.webp"));
 const photo = `data:image/jpeg;base64,${img.toString("base64")}`;
 
 const all = palettes as Record<string, any>;

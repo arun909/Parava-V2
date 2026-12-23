@@ -8,10 +8,10 @@ import { join } from "node:path";
 import SignatureMock from "../../components/wireframe/SignatureMock.astro";
 
 const photos: Record<string, string> = {
-  pitta: "media/photo/inat-5719826/sm.jpg",
-  koel: "media/photo/commons-3745626/sm.jpg",
-  hornbill: "media/photo/inat-204107436/sm.jpg",
-  flamingo: "media/photo/commons-148118019/sm.jpg",
+  pitta: "media/photo/inat-5719826/sm.webp",
+  koel: "media/photo/commons-3745626/sm.webp",
+  hornbill: "media/photo/inat-204107436/sm.webp",
+  flamingo: "media/photo/commons-148118019/sm.webp",
 };
 const photoCss = Object.entries(photos)
   .map(([id, src]) => `.ph-${id}{background-image:url(data:image/jpeg;base64,${readFileSync(join(process.cwd(), "public/data", src)).toString("base64")})}`)

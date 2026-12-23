@@ -12,6 +12,7 @@
     "@mapbox/vector-tile": "^3.0.0",
     "@parava/shared": "workspace:*",
     "geotiff": "^3.0.5",
-    "pbf": "^5.2.0"
+    "pbf": "^5.2.0",
+    "sharp": "^0.35.6"
   }
 }

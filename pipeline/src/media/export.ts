@@ -4,6 +4,7 @@
 import { copyFileSync, existsSync, mkdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { type PhotoSource, photoKey, type SpeciesCall, type SpeciesPhoto } from "@parava/shared";
+import sharp from "sharp";
 import type { Db } from "../db/duck.ts";
 import { localKey, type Paths } from "../db/paths.ts";
 import { licenceUrl, smallSize, sourceUrl } from "./select.ts";
@@ -19,6 +20,13 @@ type MediaRow = {
   licence: string;
 };
 
+/** WebP quality for the site's copies (the JPEGs fetched from the source stay as they are). */
+const WEBP_QUALITY = 80;
+
+/** The site serves each photo as WebP, beside its source JPEG: media/photo/{id}/sm.webp. */
+export const webpKey = (jpgKey: string): string => jpgKey.replace(/\.jpg$/, ".webp");
+const jpgKey = (key: string): string => key.replace(/\.webp$/, ".jpg");
+
 /** taxon_id → its selected photo. Photos whose files aren't on disk are left out. */
 export async function readPhotos(content: Db, p: Paths): Promise<Map<string, SpeciesPhoto>> {
   const rows = await content.rows<MediaRow>(`
@@ -33,8 +41,8 @@ export async function readPhotos(content: Db, p: Paths): Promise<Map<string, Spe
     const width = Number(r.width_px);
     const height = Number(r.height_px);
     out.set(r.taxon_id, {
-      sm: { src: sm, ...smallSize(r.source_id, width, height) },
-      lg: { src: lg, width, height },
+      sm: { src: webpKey(sm), ...smallSize(r.source_id, width, height) },
+      lg: { src: webpKey(lg), width, height },
       credit: r.credit,
       licence: r.licence,
       licenceUrl: licenceUrl(r.licence),
@@ -93,20 +101,31 @@ export async function readCalls(content: Db): Promise<Map<string, SpeciesCall[]>
 }
 
 /**
- * Copy the photo files into the site's dev data folder (site/public/data/media/…), so
- * `astro dev` shows them without R2. Skips files already there with the same size.
+ * Write each photo into the site's data folder (site/public/data/media/…) as WebP. The WebP is
+ * made once from the source JPEG and kept beside it in the warehouse (pipeline/.data/media/…),
+ * so later exports only copy it. Returns how many files were converted and copied.
  */
-export function copyPhotos(photos: Iterable<SpeciesPhoto>, p: Paths, publicDir: string): number {
+export async function copyPhotos(
+  photos: Iterable<SpeciesPhoto>,
+  p: Paths,
+  publicDir: string,
+): Promise<{ converted: number; copied: number }> {
+  let converted = 0;
   let copied = 0;
   for (const ph of photos) {
     for (const key of [ph.sm.src, ph.lg.src]) {
-      const from = localKey(p, key);
+      const jpg = localKey(p, jpgKey(key));
+      const webp = localKey(p, key);
+      if (!existsSync(webp) || statSync(webp).mtimeMs < statSync(jpg).mtimeMs) {
+        await sharp(jpg).webp({ quality: WEBP_QUALITY }).toFile(webp);
+        converted++;
+      }
       const to = join(publicDir, key);
-      if (existsSync(to) && statSync(to).size === statSync(from).size) continue;
+      if (existsSync(to) && statSync(to).size === statSync(webp).size) continue;
       mkdirSync(dirname(to), { recursive: true });
-      copyFileSync(from, to);
+      copyFileSync(webp, to);
       copied++;
     }
   }
-  return copied;
+  return { converted, copied };
 }

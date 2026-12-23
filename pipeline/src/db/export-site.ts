@@ -264,10 +264,10 @@ if (import.meta.main) {
     const out = buildPlaces(placesInput);
     const warnings = writePlaces(out, outDir, publicDir, await speciesNames(db));
     // After writePlaces, which clears publicDir
-    const copied = copyPhotos(photos.values(), paths, publicDir);
+    const { converted, copied } = await copyPhotos(photos.values(), paths, publicDir);
     console.log(
-      `Exported ${photos.size} photos (${copied} files copied to ${publicDir}/media; ` +
-        "bun run media:fetch for the rest)",
+      `Exported ${photos.size} photos as WebP (${converted} converted, ${copied} files copied to ` +
+        `${publicDir}/media; bun run media:fetch for the rest)`,
     );
     const nRoutes = await writeRoutes(db, derived, publicDir, routeWindows());
     console.log(`Exported ${nRoutes} migration routes (bun run routes:build for more)`);
