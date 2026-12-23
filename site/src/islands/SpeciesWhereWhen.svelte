@@ -27,6 +27,7 @@ import {
   type SensitiveRule,
   SHARE_STEPS,
   type SightingsInput,
+  sensitiveEffect,
   sensitiveNote,
   sightingsReason,
   stepLabel,
@@ -126,6 +127,12 @@ const rangeWhy = $derived(
   rangeReason(rangesLoaded ? (rangeEntry ? { [code]: rangeEntry } : {}) : null, code),
 );
 const hasSightings = $derived(baseReason === null);
+/** A friendly title for the notice box that holds baseReason. */
+const baseTitle = $derived.by(() => {
+  if (sensitive && sensitiveEffect(sensitive).whole) return "Sorry, this bird is kept hidden";
+  if (!loaded) return "Sorry, not here yet";
+  return (total ?? 0) === 0 ? "Oops, no sightings to show" : "Oops, too few sightings";
+});
 const hasRange = $derived(rangeWhy === null);
 const hiddenNote = $derived(
   sensitive ? sensitiveNote(sensitive, (c) => states.find((s) => s.code === c)?.name ?? c) : null,
@@ -425,7 +432,19 @@ const rangeOnMap = $derived(
 <section class="ww" aria-labelledby="ww-title">
   <!-- The tab already names this section, so the heading is for screen readers only -->
   <h2 id="ww-title" class="visually-hidden">Where and when in India</h2>
-  {#if baseReason}<p class="ww-note">{baseReason}</p>{/if}
+  {#if baseReason}
+    <div class="ww-notice" role="status">
+      <svg class="ww-notice__icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" />
+        <path d="M12 7v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        <circle cx="12" cy="16.8" r="1.3" fill="currentColor" />
+      </svg>
+      <div>
+        <p class="ww-notice__title">{baseTitle}</p>
+        <p class="ww-notice__text">{baseReason}</p>
+      </div>
+    </div>
+  {/if}
   {#if !baseReason && hiddenNote}<p class="ww-note">{hiddenNote}</p>{/if}
 
   {#if hasSightings || hasRange}
@@ -923,6 +942,33 @@ const rangeOnMap = $derived(
   }
   .ww-note {
     margin: 0 0 var(--space-2);
+  }
+  /* Notice box: why there is no map or chart (too few records and the like) */
+  .ww-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid color-mix(in srgb, var(--saffron) 55%, transparent);
+    border-left-width: 4px;
+    border-left-color: var(--saffron);
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, var(--saffron) 10%, var(--color-background));
+    color: var(--color-text);
+  }
+  .ww-notice__icon {
+    flex: none;
+    margin-top: 0.1rem;
+    color: var(--saffron);
+  }
+  .ww-notice__title {
+    margin: 0 0 0.25rem;
+    font-weight: 700;
+  }
+  .ww-notice__text {
+    margin: 0;
+    color: var(--color-text-muted);
   }
   .ww-map + .ww-note {
     margin-top: var(--space-2);
